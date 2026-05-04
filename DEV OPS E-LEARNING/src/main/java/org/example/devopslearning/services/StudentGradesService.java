@@ -41,20 +41,32 @@ public class StudentGradesService {
             return stats;
         }
 
-        BigDecimal sum = notes.stream()
+        List<NotesCour> validNotes = notes.stream()
+                .filter(n -> n.getNoteFinale() != null)
+                .collect(Collectors.toList());
+
+        if (validNotes.isEmpty()) {
+            stats.put("averageGrade", BigDecimal.ZERO);
+            stats.put("totalGrades", 0);
+            stats.put("passedCourses", 0);
+            stats.put("failedCourses", 0);
+            return stats;
+        }
+
+        BigDecimal sum = validNotes.stream()
                 .map(NotesCour::getNoteFinale)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal avg = sum.divide(BigDecimal.valueOf(notes.size()), 2, RoundingMode.HALF_UP);
+        BigDecimal avg = sum.divide(BigDecimal.valueOf(validNotes.size()), 2, RoundingMode.HALF_UP);
 
-        long passed = notes.stream().filter(n -> n.getNoteFinale().compareTo(BigDecimal.TEN) >= 0).count();
-        long failed = notes.size() - passed;
+        long passed = validNotes.stream().filter(n -> n.getNoteFinale().compareTo(BigDecimal.TEN) >= 0).count();
+        long failed = validNotes.size() - passed;
 
         stats.put("averageGrade", avg);
-        stats.put("totalGrades", notes.size());
+        stats.put("totalGrades", validNotes.size());
         stats.put("passedCourses", passed);
         stats.put("failedCourses", failed);
-        stats.put("highestGrade", notes.stream().map(NotesCour::getNoteFinale).max(BigDecimal::compareTo).orElse(BigDecimal.ZERO));
-        stats.put("lowestGrade", notes.stream().map(NotesCour::getNoteFinale).min(BigDecimal::compareTo).orElse(BigDecimal.ZERO));
+        stats.put("highestGrade", validNotes.stream().map(NotesCour::getNoteFinale).max(BigDecimal::compareTo).orElse(BigDecimal.ZERO));
+        stats.put("lowestGrade", validNotes.stream().map(NotesCour::getNoteFinale).min(BigDecimal::compareTo).orElse(BigDecimal.ZERO));
 
         return stats;
     }
@@ -69,11 +81,22 @@ public class StudentGradesService {
             return stats;
         }
 
-        BigDecimal sum = notes.stream().map(NotesCour::getNoteFinale).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal avg = sum.divide(BigDecimal.valueOf(notes.size()), 2, RoundingMode.HALF_UP);
+        List<NotesCour> validNotes = notes.stream()
+                .filter(n -> n.getNoteFinale() != null)
+                .collect(Collectors.toList());
+
+        if (validNotes.isEmpty()) {
+            stats.put("courseAverage", BigDecimal.ZERO);
+            stats.put("totalNotes", 0);
+            stats.put("isPassed", false);
+            return stats;
+        }
+
+        BigDecimal sum = validNotes.stream().map(NotesCour::getNoteFinale).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal avg = sum.divide(BigDecimal.valueOf(validNotes.size()), 2, RoundingMode.HALF_UP);
 
         stats.put("courseAverage", avg);
-        stats.put("totalNotes", notes.size());
+        stats.put("totalNotes", validNotes.size());
         stats.put("isPassed", avg.compareTo(BigDecimal.TEN) >= 0);
 
         return stats;
@@ -89,7 +112,10 @@ public class StudentGradesService {
         List<NotesCour> notes = getGradesOrderedByDate(studentId);
         Map<String, Object> evolution = new HashMap<>();
 
-        List<BigDecimal> grades = notes.stream().map(NotesCour::getNoteFinale).collect(Collectors.toList());
+        List<BigDecimal> grades = notes.stream()
+                .filter(n -> n.getNoteFinale() != null)
+                .map(NotesCour::getNoteFinale)
+                .collect(Collectors.toList());
         List<String> dates = notes.stream()
                 .map(n -> n.getCreatedAt().toString().substring(0, 10))
                 .collect(Collectors.toList());

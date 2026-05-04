@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -18,55 +19,58 @@ public class StudentQcmService {
     private final QcmRepository qcmRepository;
     private final QcmClassRepository qcmClassRepository;
     private final InscriptionsClassRepository inscriptionsClassRepository;
-    private final CoursClassRepository coursClassRepository; // ✅ AJOUTÉ
+    private final CoursClassRepository coursClassRepository;
     private final QcmTentativeRepository tentativeRepository;
     private final QcmReponsRepository reponsRepository;
     private final QcmQuestionRepository questionRepository;
     private final QcmOptionRepository optionRepository;
+    private final BadgeEngineService badgeEngineService;
+    private final CoursRepository coursRepository;
+    private final CourseEnrollmentRepository courseEnrollmentRepository; // ✅ AJOUTÉ
 
     /**
-     * ✅ CORRIGÉ - Récupère les QCM disponibles pour un étudiant
-     *
-     * Logique : étudiant → classes → cours liés à ces classes → QCM publiés de ces cours
-     *
-     * L'ancienne logique passait par qcm_classes (QCM affecté manuellement à une classe),
-     * ce qui échouait si le prof n'avait pas fait cette affectation.
-     * La nouvelle logique utilise les cours_classes (cours affecté à une classe),
-     * ce qui est le flux normal d'utilisation.
+     * Récupère les QCM disponibles pour un étudiant.
+     * Double logique :
+     * 1. Via les classes (inscriptions_class → cours_classes → QCM)
+     * 2. Fallback via les inscriptions directes aux cours (course_enrollments → QCM)
+     * Les deux sources sont fusionnées et dédoublonnées.
      */
     public List<Qcm> getAvailableQcms(Long studentId) {
-        // 1. Récupérer les classes de l'étudiant
+
+        // SOURCE 1 : via les classes
         List<InscriptionsClass> inscriptions = inscriptionsClassRepository.findByEtudiantId(studentId);
 
-        System.out.println("🔍 DEBUG - Inscriptions trouvées : " + inscriptions.size() + " pour étudiant " + studentId);
-
-        if (inscriptions.isEmpty()) {
-            System.out.println("⚠️ DEBUG - Aucune inscription en classe pour l'étudiant " + studentId);
-            return List.of();
-        }
-
-        List<Long> classeIds = inscriptions.stream()
+        List<Long> coursIdsViaClasses = inscriptions.stream()
                 .map(i -> i.getClasse().getId())
-                .collect(Collectors.toList());
-
-        System.out.println("🔍 DEBUG - Classes IDs : " + classeIds);
-
-        // 2. Récupérer les cours liés à ces classes (via cours_classes)
-        List<Long> coursIds = classeIds.stream()
                 .flatMap(cid -> coursClassRepository.findByClasseId(cid).stream())
                 .map(cc -> cc.getCours().getId())
                 .distinct()
                 .collect(Collectors.toList());
 
-        System.out.println("🔍 DEBUG - Cours IDs accessibles : " + coursIds);
+        // SOURCE 2 : via les inscriptions directes aux cours
+        List<Long> coursIdsViaEnrollments = courseEnrollmentRepository.findByStudentId(studentId).stream()
+                .map(e -> e.getCourse().getId())
+                .distinct()
+                .collect(Collectors.toList());
 
-        if (coursIds.isEmpty()) {
-            System.out.println("⚠️ DEBUG - Aucun cours lié aux classes de l'étudiant");
+        // Fusionner sans doublons
+        List<Long> tousLesCoursIds = new ArrayList<>(coursIdsViaClasses);
+        for (Long id : coursIdsViaEnrollments) {
+            if (!tousLesCoursIds.contains(id)) {
+                tousLesCoursIds.add(id);
+            }
+        }
+
+        System.out.println("🔍 DEBUG étudiant " + studentId
+                + " → cours via classes: " + coursIdsViaClasses.size()
+                + ", cours via enrollments: " + coursIdsViaEnrollments.size()
+                + ", total: " + tousLesCoursIds.size());
+
+        if (tousLesCoursIds.isEmpty()) {
             return List.of();
         }
 
-        // 3. Récupérer les QCM publiés de ces cours
-        List<Qcm> qcms = coursIds.stream()
+        List<Qcm> qcms = tousLesCoursIds.stream()
                 .flatMap(coursId -> qcmRepository.findByCoursIdAndPublie(coursId, true).stream())
                 .distinct()
                 .collect(Collectors.toList());
@@ -76,18 +80,12 @@ public class StudentQcmService {
         return qcms;
     }
 
-    /**
-     * QCM disponibles pour un cours spécifique
-     */
     public List<Qcm> getQcmsByCourse(Long studentId, Long courseId) {
         return getAvailableQcms(studentId).stream()
                 .filter(q -> q.getCours() != null && q.getCours().getId().equals(courseId))
                 .collect(Collectors.toList());
     }
 
-    /**
-     * ✅ CORRIGÉ - Vérifie l'accès via les cours (et non plus qcm_classes)
-     */
     public boolean canAccessQcm(Long studentId, Long qcmId) {
         return getAvailableQcms(studentId).stream()
                 .anyMatch(q -> q.getId().equals(qcmId));
@@ -96,11 +94,7 @@ public class StudentQcmService {
     public boolean canStartNewAttempt(Long studentId, Long qcmId) {
         Qcm qcm = qcmRepository.findById(qcmId)
                 .orElseThrow(() -> new RuntimeException("QCM introuvable"));
-
-        if (qcm.getTentativesMax() == null) {
-            return true;
-        }
-
+        if (qcm.getTentativesMax() == null) return true;
         long attempts = tentativeRepository.countByEtudiantIdAndQcmId(studentId, qcmId);
         return attempts < qcm.getTentativesMax();
     }
@@ -108,43 +102,31 @@ public class StudentQcmService {
     @Transactional
     public QcmTentative startAttempt(Long qcmId, Long studentId) {
         QcmTentative t = new QcmTentative();
-        t.setQcm(qcmRepository.findById(qcmId)
-                .orElseThrow(() -> new RuntimeException("QCM introuvable")));
-
+        t.setQcm(qcmRepository.findById(qcmId).orElseThrow(() -> new RuntimeException("QCM introuvable")));
         User etudiant = new User();
         etudiant.setId(studentId);
         t.setEtudiant(etudiant);
         t.setDateDebut(Instant.now());
         t.setStatut("EN_COURS");
-
         return tentativeRepository.save(t);
     }
 
     public QcmTentative getAttempt(Long attemptId) {
-        return tentativeRepository.findById(attemptId)
-                .orElseThrow(() -> new RuntimeException("Tentative introuvable"));
+        return tentativeRepository.findById(attemptId).orElseThrow(() -> new RuntimeException("Tentative introuvable"));
     }
 
     @Transactional
     public void saveAnswer(Long attemptId, Long questionId, Long optionId) {
-        QcmRepons r = reponsRepository.findByTentativeIdAndQuestionId(attemptId, questionId)
-                .orElse(new QcmRepons());
-
-        r.setTentative(tentativeRepository.findById(attemptId)
-                .orElseThrow(() -> new RuntimeException("Tentative introuvable")));
-        r.setQuestion(questionRepository.findById(questionId)
-                .orElseThrow(() -> new RuntimeException("Question introuvable")));
-        r.setOptionChoisie(optionRepository.findById(optionId)
-                .orElseThrow(() -> new RuntimeException("Option introuvable")));
-
+        QcmRepons r = reponsRepository.findByTentativeIdAndQuestionId(attemptId, questionId).orElse(new QcmRepons());
+        r.setTentative(tentativeRepository.findById(attemptId).orElseThrow(() -> new RuntimeException("Tentative introuvable")));
+        r.setQuestion(questionRepository.findById(questionId).orElseThrow(() -> new RuntimeException("Question introuvable")));
+        r.setOptionChoisie(optionRepository.findById(optionId).orElseThrow(() -> new RuntimeException("Option introuvable")));
         reponsRepository.save(r);
     }
 
     @Transactional
     public void finishAttempt(Long attemptId) {
-        QcmTentative t = tentativeRepository.findById(attemptId)
-                .orElseThrow(() -> new RuntimeException("Tentative introuvable"));
-
+        QcmTentative t = tentativeRepository.findById(attemptId).orElseThrow(() -> new RuntimeException("Tentative introuvable"));
         t.setDateFin(Instant.now());
         t.setStatut("TERMINE");
 
@@ -164,6 +146,15 @@ public class StudentQcmService {
         t.setScore(score);
         t.setScoreMax(scoreMax);
         tentativeRepository.save(t);
+
+        try {
+            boolean success = scoreMax.compareTo(java.math.BigDecimal.ZERO) > 0
+                    && score.divide(scoreMax, 2, java.math.RoundingMode.HALF_UP)
+                    .compareTo(new java.math.BigDecimal("0.50")) >= 0;
+            if (success && t.getQcm() != null && t.getQcm().getCours() != null) {
+                badgeEngineService.awardPoints(t.getEtudiant(), t.getQcm().getCours(), PointTransaction.PointReason.QCM_SUCCESS, t.getId());
+            }
+        } catch (Exception ignored) {}
     }
 
     public List<QcmRepons> getResponses(Long attemptId) {

@@ -26,9 +26,9 @@ public class AudioUploadController {
     private final OpenAISummarizationService summarizationService;
 
     public AudioUploadController(CoursRepository courseRepository,
-            CourseResourceRepositoryy resourceRepository,
-            GladiaTranscriptionService gladiaService,
-            OpenAISummarizationService summarizationService) {
+                                 CourseResourceRepositoryy resourceRepository,
+                                 GladiaTranscriptionService gladiaService,
+                                 OpenAISummarizationService summarizationService) {
         this.courseRepository = courseRepository;
         this.resourceRepository = resourceRepository;
         this.gladiaService = gladiaService;
@@ -40,6 +40,9 @@ public class AudioUploadController {
             @RequestParam Long courseId,
             @RequestParam String title,
             @RequestParam("file") MultipartFile file) {
+
+        File tempFile = null;
+
         try {
             // 🔹 1. Récupération du cours
             Cours course = courseRepository.findById(courseId).orElseGet(() -> {
@@ -49,22 +52,36 @@ public class AudioUploadController {
             });
 
             // 🔹 2. Sauvegarde temporaire du fichier
-            File tempFile = File.createTempFile("audio_", ".mp3");
+            tempFile = File.createTempFile("audio_", ".mp3");
             file.transferTo(tempFile);
 
             // 🔹 3. Envoi à Gladia
             var gladiaResponse = gladiaService.sendAudioForTranscription(tempFile);
             String transcript = gladiaService.extractTranscript(gladiaResponse);
 
-            // 🔹 4. Résumé OpenAI
+            // 🔹 4. Vérification que la transcription n'est pas vide
+            if (transcript == null || transcript.isBlank()) {
+                return ResponseEntity.badRequest().body(
+                        Map.of("error", "Transcription vide — audio non reconnu, silencieux ou langue non détectée"));
+            }
+
+            // 🔹 5. Résumé OpenAI
             String aiResponse = summarizationService.summarize(transcript);
-            JsonNode aiJson = new ObjectMapper().readTree(aiResponse);
 
-            String summary = aiJson.get("summary").asText();
-            String titleFromAi = aiJson.get("title").asText();
-            String keywords = aiJson.get("keywords").toString(); // JSON array
+            // 🔹 6. Vérification que OpenAI a bien retourné du JSON
+            JsonNode aiJson;
+            try {
+                aiJson = new ObjectMapper().readTree(aiResponse);
+            } catch (Exception e) {
+                return ResponseEntity.internalServerError().body(
+                        Map.of("error", "Réponse OpenAI invalide : " + aiResponse));
+            }
 
-            // 🔹 5. INSERTION EN BASE
+            String summary      = aiJson.get("summary").asText();
+            String titleFromAi  = aiJson.get("title").asText();
+            String keywords     = aiJson.get("keywords").toString();
+
+            // 🔹 7. Insertion en base
             CourseResource r = new CourseResource();
             r.setCourse(course);
             r.setType("AUDIO");
@@ -77,19 +94,22 @@ public class AudioUploadController {
 
             System.out.println(">>> COURSE_RESOURCE SAVED ID = " + r.getId());
 
-            Files.deleteIfExists(tempFile.toPath());
-
             return ResponseEntity.ok(Map.of(
-                    "message", "Audio traité et sauvegardé",
+                    "message",    "Audio traité et sauvegardé",
                     "resourceId", r.getId(),
-                    "summary", summary,
+                    "summary",    summary,
                     "transcript", transcript,
-                    "keywords", keywords));
+                    "keywords",   keywords));
 
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.internalServerError().body(
                     Map.of("error", e.getMessage()));
+        } finally {
+            // 🔹 Nettoyage du fichier temporaire dans tous les cas
+            if (tempFile != null) {
+                try { Files.deleteIfExists(tempFile.toPath()); } catch (Exception ignored) {}
+            }
         }
     }
 }

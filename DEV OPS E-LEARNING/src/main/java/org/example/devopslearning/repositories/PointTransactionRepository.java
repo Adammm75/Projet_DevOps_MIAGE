@@ -14,15 +14,14 @@ public interface PointTransactionRepository extends JpaRepository<PointTransacti
 
     List<PointTransaction> findByStudentIdAndCourseIdOrderByEarnedAtDesc(Long studentId, Long courseId);
 
-    /**
-     * Vérifie si un point a déjà été attribué pour une référence précise (évite les doublons).
-     */
+    /** Vérifie si un point a déjà été accordé pour une référence précise */
     boolean existsByStudentIdAndCourseIdAndReasonAndReferenceId(
             Long studentId, Long courseId, PointReason reason, Long referenceId);
 
-    /**
-     * Nombre de transactions ATTENDANCE pour un étudiant dans un cours (= nb séances présent).
-     */
-    @Query("SELECT COUNT(pt) FROM PointTransaction pt WHERE pt.student.id = :studentId AND pt.course.id = :courseId AND pt.reason = 'ATTENDANCE'")
-    long countAttendanceTransactions(@Param("studentId") Long studentId, @Param("courseId") Long courseId);
+    /** Compte des transactions par type pour un étudiant/cours */
+    @Query("SELECT COUNT(pt) FROM PointTransaction pt WHERE pt.student.id = :studentId " +
+            "AND pt.course.id = :courseId AND pt.reason = :reason")
+    long countByStudentAndCourseAndReason(@Param("studentId") Long studentId,
+                                          @Param("courseId") Long courseId,
+                                          @Param("reason") PointReason reason);
 }

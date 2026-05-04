@@ -217,13 +217,149 @@
             <div class="card-header bg-info text-white">
                 <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Statistiques</h5>
             </div>
-            <div class="card-body">
-                <!-- Ressources, devoirs, étudiants -->
+            <div class="card-body p-0">
+
+                <!-- Complétion cours -->
+                <div class="px-3 pt-3 pb-2 border-bottom">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <div class="fw-semibold small">
+                                <i class="bi bi-patch-check-fill text-success me-1"></i>Cours marqué terminé
+                            </div>
+                            <div class="text-muted" style="font-size:0.8rem;">
+                                Auto-déclaration des étudiants
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold fs-5"
+                                 th:classappend="${completionRate >= 70} ? 'text-success' : (${completionRate >= 40} ? 'text-warning' : 'text-secondary')"
+                                 th:text="${completionRate} + '%'">0%</div>
+                            <div class="text-muted" style="font-size:0.75rem;"
+                                 th:text="${completedStudentsCount} + ' / ' + ${totalStudents}">0/0</div>
+                        </div>
+                    </div>
+                    <div class="progress" style="height:8px; border-radius:4px;">
+                        <div class="progress-bar"
+                             th:classappend="${completionRate >= 70} ? 'bg-success' : (${completionRate >= 40} ? 'bg-warning' : 'bg-secondary')"
+                             role="progressbar"
+                             th:style="'width:' + ${completionRate} + '%'"
+                             th:attr="aria-valuenow=${completionRate}, aria-valuemax=100">
+                        </div>
+                    </div>
+                    <small th:if="${completionRate >= 70}" class="text-success mt-1 d-block">
+                        <i class="bi bi-emoji-smile me-1"></i>Très bon engagement de la classe
+                    </small>
+                    <small th:if="${completionRate > 0 && completionRate < 40}" class="text-muted mt-1 d-block">
+                        <i class="bi bi-info-circle me-1"></i>Peu d'étudiants ont clôturé ce cours
+                    </small>
+                    <small th:if="${completionRate == 0}" class="text-muted mt-1 d-block">
+                        <i class="bi bi-dash-circle me-1"></i>Aucun étudiant n'a encore marqué ce cours terminé
+                    </small>
+                </div>
+
+                <!-- Ressources & devoirs -->
+                <div class="px-3 py-2">
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <small class="text-muted">Ressources</small>
+                        <small class="fw-bold" th:text="${totalResources}">0</small>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <small class="text-muted">Étudiants inscrits</small>
+                        <small class="fw-bold" th:text="${totalStudents}">0</small>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <small class="text-muted">Taux consultation moyen</small>
+                        <small class="fw-bold" th:text="${avgConsultationRate} + '%'">0%</small>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
 
     <div class="col-md-8">
+
+        <!-- ========================================
+             SUIVI DES CONSULTATIONS DE RESSOURCES
+             ======================================== -->
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-bar-chart-fill me-2 text-info"></i>Consultation des ressources
+                </h5>
+                <span class="badge bg-info text-white"
+                      th:text="${resourceStats != null ? #lists.size(resourceStats) : 0} + ' ressource(s)'"></span>
+            </div>
+            <div class="card-body p-0">
+
+                <!-- Pas de ressources -->
+                <div th:if="${resourceStats == null || #lists.isEmpty(resourceStats)}"
+                     class="text-center py-4 text-muted">
+                    <i class="bi bi-folder-x fs-2 d-block mb-2"></i>
+                    <p class="mb-0 small">Aucune ressource pour ce cours.</p>
+                </div>
+
+                <!-- Résumé global -->
+                <div th:unless="${resourceStats == null || #lists.isEmpty(resourceStats)}"
+                     class="px-4 pt-3 pb-2 border-bottom bg-light">
+                    <div class="d-flex gap-4 flex-wrap">
+                        <div class="text-center">
+                            <div class="fw-bold fs-5 text-info" th:text="${totalResources}">0</div>
+                            <small class="text-muted">Ressources</small>
+                        </div>
+                        <div class="text-center">
+                            <div class="fw-bold fs-5 text-success" th:text="${totalStudents}">0</div>
+                            <small class="text-muted">Étudiants inscrits</small>
+                        </div>
+                        <div class="text-center">
+                            <div class="fw-bold fs-5 text-warning" th:text="${avgConsultationRate + '%'}">0%</div>
+                            <small class="text-muted">Taux moyen</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Liste ressource par ressource -->
+                <div class="list-group list-group-flush"
+                     th:unless="${resourceStats == null || #lists.isEmpty(resourceStats)}">
+                    <div th:each="rs : ${resourceStats}" class="list-group-item px-4 py-3">
+                        <div class="d-flex align-items-center gap-3">
+
+                            <!-- Icône type -->
+                            <div class="flex-shrink-0">
+                                <i class="bi fs-4"
+                                   th:classappend="${rs.type == 'PDF'} ? 'bi-file-pdf text-danger' : (${rs.type == 'AUDIO'} ? 'bi-file-music text-success' : (${rs.type == 'VIDEO'} ? 'bi-camera-video text-warning' : 'bi-file-earmark text-secondary'))"></i>
+                            </div>
+
+                            <!-- Infos -->
+                            <div class="flex-grow-1 min-width-0">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="fw-semibold small text-truncate" th:text="${rs.title}">Titre</span>
+                                    <span class="ms-2 flex-shrink-0 small fw-bold"
+                                          th:classappend="${rs.consultationRate >= 75} ? 'text-success' : (${rs.consultationRate >= 40} ? 'text-warning' : 'text-danger')"
+                                          th:text="${rs.consultedCount} + ' / ' + ${totalStudents} + ' (' + ${rs.consultationRate} + '%)'">
+                                        0/0
+                                    </span>
+                                </div>
+                                <!-- Barre de progression -->
+                                <div class="progress" style="height:6px; border-radius:4px;">
+                                    <div class="progress-bar"
+                                         th:classappend="${rs.consultationRate >= 75} ? 'bg-success' : (${rs.consultationRate >= 40} ? 'bg-warning' : 'bg-danger')"
+                                         role="progressbar"
+                                         th:style="'width:' + ${rs.consultationRate} + '%'"
+                                         th:attr="aria-valuenow=${rs.consultationRate}, aria-valuemax=100">
+                                    </div>
+                                </div>
+                                <!-- Alerte si peu consultée -->
+                                <small th:if="${rs.consultationRate < 30}" class="text-danger mt-1 d-block">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Ressource peu consultée
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
 
         <!-- ========================================
              SEANCES ET FEUILLES D'APPEL

@@ -24,6 +24,7 @@ public class StudentAssignmentService {
     private final AssignmentClassRepository assignmentClassRepository;
     private final InscriptionsClassRepository inscriptionsClassRepository;
     private final S3StorageService s3StorageService;
+    private final BadgeEngineService badgeEngineService;
 
     // ========================================
     // RÉCUPÉRATION DES DEVOIRS
@@ -121,7 +122,15 @@ public class StudentAssignmentService {
         submission.setFileUrl(fileUrl);
         submission.setSubmittedAt(Instant.now());
 
-        return submissionRepository.save(submission);
+        AssignmentSubmission saved = submissionRepository.save(submission);
+
+        // ⚙️ Badge Engine — points pour devoir soumis
+        try {
+            badgeEngineService.awardPoints(student, assignment.getCourse(),
+                    PointTransaction.PointReason.ASSIGNMENT_SUBMITTED, saved.getId());
+        } catch (Exception ignored) {}
+
+        return saved;
     }
 
     /**

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2 class="fw-bold mb-0">
+            <i class="bi bi-trophy-fill me-2" style="color:#f59e0b;"></i>Suivi XP &amp; Badges — Groupe
+        </h2>
+        <p class="text-muted mb-0">Sélectionnez un cours pour voir la distribution des niveaux et badges.</p>
+    </div>
+    <div class="col-auto">
+        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">Vue enseignant</span>
+    </div>
+</div>
+
+<div th:if="${cours == null || #lists.isEmpty(cours)}" class="text-center py-5 text-muted">
+    <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+    <h5>Vous n'enseignez aucun cours pour le moment.</h5>
+</div>
+
+<div class="row g-3" th:unless="${cours == null || #lists.isEmpty(cours)}">
+    <div class="col-md-4" th:each="c : ${cours}">
+        <a th:href="@{/badges/teacher/{id}(id=${c.id})}" class="text-decoration-none">
+            <div class="card h-100 border-0 shadow-sm teacher-badge-card">
+                <div class="card-body p-4">
+                    <span class="badge px-3 py-2 rounded-pill fw-bold mb-3 d-inline-block"
+                          style="background:#f59e0b;color:#1a1a1a;" th:text="${c.code}">CODE</span>
+                    <h5 class="fw-bold mb-1" th:text="${c.title}">Titre</h5>
+                    <small class="text-muted">
+                        <i class="bi bi-people me-1"></i>Voir la distribution XP du groupe →
+                    </small>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<style>
+    .teacher-badge-card {
+        border-left: 4px solid #f59e0b !important;
+        transition: transform 0.18s, box-shadow 0.18s;
+        cursor: pointer;
+    }
+    .teacher-badge-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(245,158,11,0.18) !important;
+    }
+</style>
+</body>
+</html>

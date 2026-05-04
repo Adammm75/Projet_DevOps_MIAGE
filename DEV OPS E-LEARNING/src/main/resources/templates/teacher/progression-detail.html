@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<!-- BREADCRUMB -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a th:href="@{/teacher/progression}" class="text-decoration-none"><i class="bi bi-bar-chart-steps me-1"></i>Suivi pédagogique</a></li>
+                <li class="breadcrumb-item active" th:text="${course.title}">Cours</li>
+            </ol>
+        </nav>
+        <h2 class="fw-bold mb-0"><i class="bi bi-people me-2 text-success"></i><span th:text="${course.title}">Cours</span></h2>
+        <span class="badge bg-success" th:text="${course.code}">CODE</span>
+    </div>
+    <div class="col-auto">
+        <a th:href="@{/teacher/progression}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Mes cours</a>
+    </div>
+</div>
+
+<!-- 4 INDICATEURS MACRO -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="card-body p-2">
+                <div class="fs-2 fw-bold text-primary" th:text="${avgProgress} + '%'">0%</div>
+                <div class="text-muted small">Progression moyenne</div>
+                <div class="progress rounded-pill mt-2" style="height:8px;">
+                    <div class="progress-bar bg-primary rounded-pill" th:style="'width:' + ${avgProgress} + '%'"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="card-body p-2">
+                <div class="fs-2 fw-bold text-success" th:text="${classAverage != null} ? ${classAverage} + '/20' : 'N/A'">N/A</div>
+                <div class="text-muted small">Note moyenne classe</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="card-body p-2">
+                <div class="fs-2 fw-bold text-info" th:text="${(stats['EN_AVANCE'] ?: 0) + (stats['TERMINE'] ?: 0)}">0</div>
+                <div class="text-muted small">En avance + Terminés</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="card-body p-2">
+                <div class="fs-2 fw-bold text-danger" th:text="${(stats['INACTIF'] ?: 0) + (stats['EN_COURS'] ?: 0)}">0</div>
+                <div class="text-muted small">En cours + Inactifs</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FILTRES -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="text-muted small fw-semibold me-2"><i class="bi bi-funnel me-1"></i>Filtrer :</span>
+
+            <a th:href="@{/teacher/progression/{id}(id=${course.id})}" class="btn btn-sm" th:classappend="${filtre == null or filtre == ''} ? 'btn-dark' : 'btn-outline-dark'">
+                Tous (<span th:text="${#lists.size(allStudents)}">0</span>)
+            </a>
+            <a th:href="@{/teacher/progression/{id}(id=${course.id}, filtre='EN_AVANCE')}" class="btn btn-sm" th:classappend="${filtre == 'EN_AVANCE'} ? 'btn-info' : 'btn-outline-info'">
+                🚀 En avance (<span th:text="${stats['EN_AVANCE'] ?: 0}">0</span>)
+            </a>
+            <a th:href="@{/teacher/progression/{id}(id=${course.id}, filtre='EN_COURS')}" class="btn btn-sm" th:classappend="${filtre == 'EN_COURS'} ? 'btn-warning' : 'btn-outline-warning'">
+                ⏳ En cours (<span th:text="${stats['EN_COURS'] ?: 0}">0</span>)
+            </a>
+            <a th:href="@{/teacher/progression/{id}(id=${course.id}, filtre='INACTIF')}" class="btn btn-sm" th:classappend="${filtre == 'INACTIF'} ? 'btn-danger' : 'btn-outline-danger'">
+                😴 Inactifs (<span th:text="${stats['INACTIF'] ?: 0}">0</span>)
+            </a>
+            <a th:href="@{/teacher/progression/{id}(id=${course.id}, filtre='TERMINE')}" class="btn btn-sm" th:classappend="${filtre == 'TERMINE'} ? 'btn-success' : 'btn-outline-success'">
+                ✅ Terminés (<span th:text="${stats['TERMINE'] ?: 0}">0</span>)
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- TABLEAU ÉTUDIANTS -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom py-3">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-table me-2 text-success"></i>Étudiants — <span th:text="${#lists.size(students)}">0</span> affiché(s)</h6>
+    </div>
+
+    <!-- Aucun étudiant -->
+    <div th:if="${#lists.isEmpty(students)}" class="card-body text-center py-5 text-muted">
+        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+        Aucun étudiant ne correspond à ce filtre.
+    </div>
+
+    <!-- Tableau -->
+    <div th:unless="${#lists.isEmpty(students)}" class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>Étudiant</th>
+                <th>Statut</th>
+                <th style="min-width:160px;">Progression</th>
+                <th>Devoirs</th>
+                <th>Note</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${students}" th:classappend="${s.lateAssignments > 0} ? 'table-warning' : ''">
+
+                <!-- Étudiant -->
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fw-bold" style="width:36px;height:36px;font-size:0.85rem;" th:text="${#strings.toUpperCase(#strings.substring(s.student.firstName,0,1))}">A</div>
+                        <div>
+                            <div class="fw-semibold small" th:text="${s.student.firstName + ' ' + s.student.lastName}">Nom</div>
+                            <div class="text-muted" style="font-size:0.75rem;" th:text="${s.student.email}">email</div>
+                        </div>
+                    </div>
+                </td>
+
+                <!-- Statut — th:if/th:unless pour éviter les ternaires multilignes -->
+                <td>
+                    <span th:if="${s.status == 'EN_AVANCE'}" class="badge bg-info">🚀 En avance</span>
+                    <span th:if="${s.status == 'EN_COURS'}" class="badge bg-warning text-dark">⏳ En cours</span>
+                    <span th:if="${s.status == 'INACTIF'}" class="badge bg-danger">😴 Inactif</span>
+                    <span th:if="${s.status == 'TERMINE'}" class="badge bg-success">✅ Terminé</span>
+                    <span th:if="${s.status != 'EN_AVANCE' and s.status != 'EN_COURS' and s.status != 'INACTIF' and s.status != 'TERMINE'}" class="badge bg-secondary" th:text="${s.status}">-</span>
+                </td>
+
+                <!-- Progression -->
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="progress rounded-pill flex-grow-1" style="height:10px;">
+                            <div class="progress-bar bg-primary rounded-pill" th:style="'width:' + ${s.progressPercent} + '%'"></div>
+                        </div>
+                        <span class="small fw-bold" th:text="${s.progressPercent} + '%'">0%</span>
+                    </div>
+                </td>
+
+                <!-- Devoirs -->
+                <td>
+                    <span class="small" th:text="${s.submittedAssignments} + '/' + ${s.totalAssignments}">0/0</span>
+                    <span th:if="${s.lateAssignments > 0}" class="badge bg-danger ms-1" th:text="${s.lateAssignments} + ' retard'">0</span>
+                </td>
+
+                <!-- Note -->
+                <td>
+                    <span th:if="${s.courseGrade != null}" class="badge bg-success" th:text="${s.courseGrade} + '/20'"></span>
+                    <span th:unless="${s.courseGrade != null}" class="text-muted small">—</span>
+                </td>
+
+                <!-- Terminé -->
+                <td>
+                    <i th:if="${s.courseCompleted}" class="bi bi-patch-check-fill text-success fs-5"></i>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</body>
+</html>

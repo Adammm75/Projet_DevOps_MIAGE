@@ -1,117 +1,192 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-
-<head th:replace="~{layout/base :: head('Ma Progression')}"></head>
-
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
 <body>
-<div th:replace="~{layout/fragments :: navbar}"></div>
 
-<div class="container py-4">
-
-    <h2 class="mb-4">🎓 Ma Progression — <span th:text="${course.title}">Nom du cours</span></h2>
-
-    <!-- === NIVEAU ACADÉMIQUE === -->
-    <div class="card mb-4 border-0 shadow-sm">
-        <div class="card-body">
-            <h5 class="card-title">Niveau académique</h5>
-            <div class="d-flex align-items-center gap-3">
-
-                <!-- Icône niveau -->
-                <div th:switch="${studentPoints?.academicLevel?.name()}">
-                    <span th:case="'DECOUVERTE'"    class="fs-1">🌱</span>
-                    <span th:case="'COMPREHENSION'" class="fs-1">📘</span>
-                    <span th:case="'MAITRISE'"      class="fs-1">🏆</span>
-                </div>
-
-                <div class="flex-grow-1">
-                    <!-- Label du niveau -->
-                    <div th:switch="${studentPoints?.academicLevel?.name()}">
-                        <h4 th:case="'DECOUVERTE'"    class="mb-0 text-secondary">Découverte</h4>
-                        <h4 th:case="'COMPREHENSION'" class="mb-0 text-primary">Compréhension</h4>
-                        <h4 th:case="'MAITRISE'"      class="mb-0 text-success">Maîtrise</h4>
-                        <h4 th:case="*"               class="mb-0 text-secondary">Découverte</h4>
-                    </div>
-
-                    <!-- Barre de progression vers le prochain niveau -->
-                    <div class="progress mt-2" style="height: 18px;">
-                        <div class="progress-bar bg-success"
-                             th:style="'width: ' + ${progressPercent} + '%'"
-                             th:text="${studentPoints?.totalPoints ?: 0} + ' pts'">
-                        </div>
-                    </div>
-                    <small class="text-muted" th:text="${nextLevelLabel}">Prochain niveau : Compréhension (100 pts)</small>
-                </div>
-            </div>
-        </div>
+<!-- BREADCRUMB -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a th:href="@{/progression/student}" class="text-decoration-none"><i class="bi bi-bar-chart-line me-1"></i>Ma Progression</a></li>
+                <li class="breadcrumb-item active" th:text="${course.title}">Cours</li>
+            </ol>
+        </nav>
+        <h2 class="fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2 text-primary"></i><span th:text="${course.title}">Cours</span></h2>
+        <span class="badge bg-primary" th:text="${course.code}">CODE</span>
     </div>
-
-    <!-- === BADGES === -->
-    <div class="card mb-4 border-0 shadow-sm">
-        <div class="card-body">
-            <h5 class="card-title">🏅 Mes badges</h5>
-
-            <div th:if="${#lists.isEmpty(badges)}" class="text-muted fst-italic">
-                Aucun badge obtenu pour ce cours pour le moment. Continuez vos efforts !
-            </div>
-
-            <div class="row g-3" th:unless="${#lists.isEmpty(badges)}">
-                <div class="col-auto" th:each="badge : ${badges}">
-                    <div class="card text-center border-warning" style="width: 120px;">
-                        <div class="card-body p-2">
-                            <!-- Icône par défaut si pas d'image -->
-                            <div class="fs-2" th:switch="${badge.badge.code}">
-                                <span th:case="'PARTICIPATION_ACTIVE'">🙋</span>
-                                <span th:case="'REGULARITE'">📅</span>
-                                <span th:case="'MAITRISE_COURS'">🏆</span>
-                                <span th:case="*">🎖️</span>
-                            </div>
-                            <small class="fw-semibold d-block mt-1" th:text="${badge.badge.label}">Badge</small>
-                            <small class="text-muted"
-                                   th:text="${#temporals.format(badge.earnedAt, 'dd/MM/yyyy')}">01/01/2026</small>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="col-auto">
+        <a th:href="@{/progression/student}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Tous mes cours</a>
     </div>
-
-    <!-- === HISTORIQUE DES POINTS === -->
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
-            <h5 class="card-title">📊 Historique des points</h5>
-            <div th:if="${#lists.isEmpty(transactions)}" class="text-muted fst-italic">
-                Aucun point enregistré.
-            </div>
-            <table class="table table-sm table-hover" th:unless="${#lists.isEmpty(transactions)}">
-                <thead class="table-light">
-                <tr>
-                    <th>Date</th>
-                    <th>Raison</th>
-                    <th class="text-end">Points</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="tx : ${transactions}">
-                    <td th:text="${#temporals.format(tx.earnedAt, 'dd/MM/yyyy HH:mm')}"></td>
-                    <td>
-                            <span th:switch="${tx.reason.name()}">
-                                <span th:case="'ATTENDANCE'">           ✅ Présence en séance</span>
-                                <span th:case="'ASSIGNMENT_SUBMITTED'"> 📄 Devoir rendu</span>
-                                <span th:case="'ASSIGNMENT_GRADED'">    ⭐ Bonne note (≥ 14/20)</span>
-                                <span th:case="'QCM_SUCCESS'">          🎯 QCM réussi (≥ 70%)</span>
-                                <span th:case="'RESOURCE_CONSULTED'">   📚 Ressource consultée</span>
-                            </span>
-                    </td>
-                    <td class="text-end fw-bold text-success" th:text="'+' + ${tx.points} + ' pts'"></td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
 </div>
 
-<div th:replace="~{layout/fragments :: scripts}"></div>
+<!-- MESSAGE MOTIVANT -->
+<div class="alert border-0 shadow-sm mb-4 d-flex align-items-center gap-3 alert-primary">
+    <i class="bi bi-chat-heart-fill fs-4"></i>
+    <span class="fw-semibold" th:text="${progression.motivationMessage}">Message motivant</span>
+</div>
+
+<!-- PROGRESSION GLOBALE -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row align-items-center g-3">
+            <div class="col-md-8">
+                <h5 class="fw-bold mb-1">Progression globale dans ce cours</h5>
+                <p class="text-muted small mb-3">Ressources consultées <strong>(35%)</strong> · Devoirs rendus <strong>(40%)</strong> · Quiz complétés <strong>(25%)</strong></p>
+                <div class="progress rounded-pill mb-2" style="height:26px;">
+                    <div class="progress-bar rounded-pill fw-bold fs-6 bg-primary" th:style="'width:' + ${progression.progressPercent} + '%'" th:text="${progression.progressPercent} + '%'">0%</div>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <small class="text-muted">0%</small>
+                    <small class="text-muted" th:text="${progression.courseCompleted} ? '✅ Cours terminé' : '⏳ En cours'"></small>
+                    <small class="text-muted">100%</small>
+                </div>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="display-2 fw-bold lh-1 text-primary" th:text="${progression.progressPercent} + '%'">0%</div>
+                <small class="text-muted">de progression</small>
+                <div class="mt-2" th:if="${progression.courseGrade != null}">
+                    <span class="badge fs-6 px-3 py-2 bg-success" th:text="${progression.courseGrade} + '/20 — ' + ${progression.mention}"></span>
+                </div>
+                <div class="mt-2 text-muted small" th:unless="${progression.courseGrade != null}">
+                    <i class="bi bi-hourglass me-1"></i>Pas encore noté
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3 INDICATEURS -->
+<div class="row g-3 mb-4">
+
+    <!-- Ressources (35%) -->
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-folder2-open text-info me-2"></i>Ressources consultées</h6>
+                <span class="badge bg-info">35%</span>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-around text-center mb-3">
+                    <div>
+                        <div class="fs-2 fw-bold text-info" th:text="${progression.consultedResources}">0</div>
+                        <small class="text-muted">Consultées</small>
+                    </div>
+                    <div class="text-muted d-flex align-items-center">/</div>
+                    <div>
+                        <div class="fs-2 fw-bold text-secondary" th:text="${progression.totalResources}">0</div>
+                        <small class="text-muted">Disponibles</small>
+                    </div>
+                    <div>
+                        <div class="fs-3 fw-bold text-warning" th:text="${progression.remainingResources}">0</div>
+                        <small class="text-muted">Restantes</small>
+                    </div>
+                </div>
+                <div class="progress rounded-pill" style="height:10px;" th:if="${progression.totalResources > 0}">
+                    <div class="progress-bar bg-info rounded-pill" th:style="'width:' + ${progression.consultedResources * 100 / progression.totalResources} + '%'"></div>
+                </div>
+                <div class="progress rounded-pill" style="height:10px;" th:unless="${progression.totalResources > 0}">
+                    <div class="progress-bar bg-info rounded-pill" style="width:0%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Devoirs (40%) -->
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-clipboard2-check text-warning me-2"></i>État des devoirs</h6>
+                <span class="badge bg-warning text-dark">40%</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 text-center mb-3">
+                    <div class="col-6">
+                        <div class="p-2 rounded-3 bg-success bg-opacity-10">
+                            <div class="fs-3 fw-bold text-success" th:text="${progression.submittedAssignments}">0</div>
+                            <small class="text-muted">Rendus</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 rounded-3 bg-secondary bg-opacity-10">
+                            <div class="fs-3 fw-bold text-secondary" th:text="${progression.missingAssignments}">0</div>
+                            <small class="text-muted">À rendre</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 rounded-3 bg-primary bg-opacity-10">
+                            <div class="fs-3 fw-bold text-primary" th:text="${progression.gradedAssignments}">0</div>
+                            <small class="text-muted">Notés</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 rounded-3 bg-danger bg-opacity-10">
+                            <div class="fs-3 fw-bold text-danger" th:text="${progression.lateAssignments}">0</div>
+                            <small class="text-muted">En retard</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="progress rounded-pill" style="height:10px;" th:if="${progression.totalAssignments > 0}">
+                    <div class="progress-bar bg-warning rounded-pill" th:style="'width:' + ${progression.submittedAssignments * 100 / progression.totalAssignments} + '%'"></div>
+                </div>
+                <div class="progress rounded-pill" style="height:10px;" th:unless="${progression.totalAssignments > 0}">
+                    <div class="progress-bar bg-warning rounded-pill" style="width:0%"></div>
+                </div>
+                <div th:if="${progression.lateAssignments > 0}" class="alert alert-danger py-1 px-2 mt-2 mb-0 small">
+                    <i class="bi bi-exclamation-triangle me-1"></i><span th:text="${progression.lateAssignments}">0</span> devoir(s) en retard !
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QCM (25%) -->
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-question-diamond text-danger me-2"></i>Quiz (QCM)</h6>
+                <span class="badge bg-danger">25%</span>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-around text-center mb-3">
+                    <div>
+                        <div class="fs-2 fw-bold text-success" th:text="${progression.completedQcm}">0</div>
+                        <small class="text-muted">Complétés</small>
+                    </div>
+                    <div class="text-muted d-flex align-items-center">/</div>
+                    <div>
+                        <div class="fs-2 fw-bold text-secondary" th:text="${progression.totalQcm}">0</div>
+                        <small class="text-muted">Disponibles</small>
+                    </div>
+                    <div>
+                        <div class="fs-3 fw-bold text-danger" th:text="${progression.remainingQcm}">0</div>
+                        <small class="text-muted">Restants</small>
+                    </div>
+                </div>
+                <div class="progress rounded-pill" style="height:10px;" th:if="${progression.totalQcm > 0}">
+                    <div class="progress-bar bg-danger rounded-pill" th:style="'width:' + ${progression.completedQcm * 100 / progression.totalQcm} + '%'"></div>
+                </div>
+                <div class="progress rounded-pill" style="height:10px;" th:unless="${progression.totalQcm > 0}">
+                    <div class="progress-bar bg-danger rounded-pill" style="width:0%"></div>
+                </div>
+                <div th:if="${progression.remainingQcm > 0}" class="mt-2">
+                    <a th:href="@{/student/qcm}" class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-play-circle me-1"></i>Faire les quiz restants</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ACTIONS RAPIDES -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-lightning me-2 text-warning"></i>Actions rapides</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/student/courses/{id}(id=${course.id})}" class="btn btn-outline-primary btn-sm"><i class="bi bi-book me-1"></i>Accéder au cours</a>
+            <a th:href="@{/student/assignments}" class="btn btn-outline-warning btn-sm"><i class="bi bi-clipboard2-check me-1"></i>Mes devoirs</a>
+            <a th:href="@{/student/qcm}" class="btn btn-outline-danger btn-sm"><i class="bi bi-question-diamond me-1"></i>Mes quiz</a>
+            <a th:href="@{/progression/student}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-bar-chart-line me-1"></i>Tous mes cours</a>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>

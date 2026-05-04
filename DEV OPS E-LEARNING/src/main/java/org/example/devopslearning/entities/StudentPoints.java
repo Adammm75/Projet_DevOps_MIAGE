@@ -1,20 +1,16 @@
 package org.example.devopslearning.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "student_points",
         uniqueConstraints = @UniqueConstraint(columnNames = {"student_id", "course_id"}))
 @Data
-@Builder
 @NoArgsConstructor
-@AllArgsConstructor
 public class StudentPoints {
 
     @Id
@@ -37,30 +33,33 @@ public class StudentPoints {
     private AcademicLevel academicLevel = AcademicLevel.DECOUVERTE;
 
     @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-
-    @PrePersist
-    @PreUpdate
-    public void updateTimestamp() {
-        this.updatedAt = LocalDateTime.now();
-    }
+    private Instant updatedAt;
 
     public enum AcademicLevel {
-        DECOUVERTE,
-        COMPREHENSION,
-        MAITRISE
-    }
+        DECOUVERTE("Découverte", "secondary", "bi-seedling",   0),
+        COMPREHENSION("Compréhension", "primary",  "bi-lightbulb-fill", 100),
+        MAITRISE("Maîtrise",      "warning",  "bi-trophy-fill",   250);
 
-    /**
-     * Calcule et met à jour le niveau académique en fonction des points totaux.
-     */
-    public void recalculateLevel() {
-        if (totalPoints >= 250) {
-            this.academicLevel = AcademicLevel.MAITRISE;
-        } else if (totalPoints >= 100) {
-            this.academicLevel = AcademicLevel.COMPREHENSION;
-        } else {
-            this.academicLevel = AcademicLevel.DECOUVERTE;
+        private final String label;
+        private final String color;
+        private final String icon;
+        private final int minPoints;
+
+        AcademicLevel(String label, String color, String icon, int minPoints) {
+            this.label     = label;
+            this.color     = color;
+            this.icon      = icon;
+            this.minPoints = minPoints;
+        }
+        public String getLabel()     { return label; }
+        public String getColor()     { return color; }
+        public String getIcon()      { return icon; }
+        public int    getMinPoints() { return minPoints; }
+
+        public static AcademicLevel fromPoints(int points) {
+            if (points >= MAITRISE.minPoints)      return MAITRISE;
+            if (points >= COMPREHENSION.minPoints) return COMPREHENSION;
+            return DECOUVERTE;
         }
     }
 }

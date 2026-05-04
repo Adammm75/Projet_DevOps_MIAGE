@@ -150,17 +150,17 @@
                     </td>
                     <td class="text-end">
                         <a th:if="${!a.submitted}"
-                           th:href="@{|/student/assignments/${a.id}/submit|}"
+                           th:href="@{/student/assignments/{id}(id=${a.id})}"
                            class="btn btn-sm btn-primary">
                             <i class="bi bi-upload me-1"></i>Rendre
                         </a>
                         <a th:if="${a.submitted && !a.graded}"
-                           th:href="@{|/student/assignments/${a.id}/view|}"
+                           th:href="@{/student/assignments/{id}(id=${a.id})}"
                            class="btn btn-sm btn-outline-secondary">
                             <i class="bi bi-eye me-1"></i>Voir
                         </a>
                         <a th:if="${a.graded}"
-                           th:href="@{|/student/assignments/${a.id}/view|}"
+                           th:href="@{/student/assignments/{id}(id=${a.id})}"
                            class="btn btn-sm btn-outline-success">
                             <i class="bi bi-star me-1"></i>Voir la note
                         </a>

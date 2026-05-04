@@ -62,4 +62,12 @@ public interface CourseEnrollmentRepository extends JpaRepository<CourseEnrollme
      * ✅ BONUS - Trouve toutes les inscriptions d'un cours avec statut
      */
     List<CourseEnrollment> findByCourseIdAndStatus(Long courseId, String status);
+
+    long countByStatus(String status);
+
+    @Query("SELECT ce.course, COUNT(ce) as enrollCount " +
+            "FROM CourseEnrollment ce " +
+            "GROUP BY ce.course " +
+            "ORDER BY enrollCount DESC")
+    List<Object[]> findTopCoursesByEnrollment();
 }

@@ -18,12 +18,18 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import org.example.devopslearning.repositories.AttendanceReportRepository;
 import org.example.devopslearning.repositories.CourseSessionRepository;
+import org.example.devopslearning.repositories.CourseResourceRepository;
+import org.example.devopslearning.repositories.ResourceConsultationRepository;
+import org.example.devopslearning.repositories.UserCourseCompletionRepository;
+import org.example.devopslearning.entities.CourseRessource;
+import org.example.devopslearning.services.CourseAccessService;
 
 import java.io.IOException;
 import java.security.Principal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/teacher/courses")
@@ -35,6 +41,10 @@ public class CoursController {
     private final S3StorageService s3StorageService;
     private final CourseSessionRepository courseSessionRepository;
     private final AttendanceReportRepository attendanceReportRepository;
+    private final CourseResourceRepository courseResourceRepository;
+    private final ResourceConsultationRepository consultationRepository;
+    private final CourseAccessService courseAccessService;
+    private final UserCourseCompletionRepository completionRepository;
 
     // ✅ LISTE DES COURS DE L'ENSEIGNANT
     @GetMapping
@@ -125,12 +135,43 @@ public class CoursController {
 
         // Séances + indicateur appel fait/non fait
         var sessions = courseSessionRepository.findByCourseId(id);
-        Map<Long, Boolean> attendanceDoneMap = new HashMap<Long, Boolean>();
+        Map<Long, Boolean> attendanceDoneMap = new HashMap<>();
         for (var s : sessions) {
             attendanceDoneMap.put(s.getId(), attendanceReportRepository.existsBySessionId(s.getId()));
         }
         model.addAttribute("sessions", sessions);
         model.addAttribute("attendanceDoneMap", attendanceDoneMap);
+
+        // --- Suivi des consultations de ressources ---
+        List<CourseRessource> resources = courseResourceRepository.findByCourse_Id(id);
+        int totalStudents = courseAccessService.countStudentsInCourse(id);
+
+        List<Object[]> counts = consultationRepository.countStudentsPerResourceInCourse(id);
+        Map<Long, Long> consultedCountMap = counts.stream()
+                .collect(Collectors.toMap(
+                        row -> (Long) row[0],
+                        row -> (Long) row[1]
+                ));
+
+        List<ResourceStatDTO> resourceStats = resources.stream().map(r -> {
+            long consulted = consultedCountMap.getOrDefault(r.getId(), 0L);
+            int rate = totalStudents > 0 ? (int)(consulted * 100 / totalStudents) : 0;
+            return new ResourceStatDTO(r, consulted, totalStudents, rate);
+        }).collect(Collectors.toList());
+
+        int avgRate = resourceStats.isEmpty() ? 0
+                : (int) resourceStats.stream().mapToInt(ResourceStatDTO::getConsultationRate).average().orElse(0);
+
+        model.addAttribute("resourceStats", resourceStats);
+        model.addAttribute("totalResources", resources.size());
+        model.addAttribute("totalStudents", totalStudents);
+        model.addAttribute("avgConsultationRate", avgRate);
+
+        // --- Complétion cours (auto-déclaration étudiants) ---
+        long completedCount = completionRepository.countCompletedByCourse(id);
+        int completionRate = totalStudents > 0 ? (int)(completedCount * 100 / totalStudents) : 0;
+        model.addAttribute("completedStudentsCount", completedCount);
+        model.addAttribute("completionRate", completionRate);
 
         return "courses/teacher-course-details";
     }
@@ -201,4 +242,33 @@ public class CoursController {
         return "redirect:/teacher/courses";
     }
 
+
+    // ============================================================
+    // DTO interne — suivi des consultations par ressource
+    // ============================================================
+
+    public static class ResourceStatDTO {
+        private final Long id;
+        private final String title;
+        private final String type;
+        private final long consultedCount;
+        private final int totalStudents;
+        private final int consultationRate;
+
+        public ResourceStatDTO(CourseRessource r, long consultedCount, int totalStudents, int consultationRate) {
+            this.id = r.getId();
+            this.title = r.getTitle();
+            this.type = r.getType() != null ? r.getType().toString() : "FILE";
+            this.consultedCount = consultedCount;
+            this.totalStudents = totalStudents;
+            this.consultationRate = consultationRate;
+        }
+
+        public Long getId()              { return id; }
+        public String getTitle()         { return title; }
+        public String getType()          { return type; }
+        public long getConsultedCount()  { return consultedCount; }
+        public int getTotalStudents()    { return totalStudents; }
+        public int getConsultationRate() { return consultationRate; }
+    }
 }

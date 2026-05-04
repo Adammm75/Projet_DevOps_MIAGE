@@ -358,5 +358,6 @@ public class ProgressionService {
         public BigDecimal getCourseGrade()         { return courseGrade; }
         public boolean isCourseCompleted()         { return courseCompleted; }
         public String getStatus()                  { return status; }
+        public long getTotalAssignments()          { return submittedAssignments + missingAssignments; }
     }
 }

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: layout(~{::body})}">
+
+<body>
+
+<!-- ===== EN-TÊTE ===== -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2 class="fw-bold mb-0">
+            <i class="bi bi-bar-chart-steps me-2 text-success"></i>Suivi pédagogique
+        </h2>
+        <p class="text-muted mb-0">Sélectionnez un cours pour suivre l'avancement de vos étudiants.</p>
+    </div>
+    <div class="col-auto">
+        <span class="badge bg-success">Vue enseignant</span>
+    </div>
+</div>
+
+<!-- ===== LISTE DES COURS ===== -->
+<div th:if="${cours == null || #lists.isEmpty(cours)}" class="text-center py-5 text-muted">
+    <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+    <h5>Vous n'enseignez aucun cours pour le moment.</h5>
+</div>
+
+<div class="row g-3" th:unless="${cours == null || #lists.isEmpty(cours)}">
+    <div class="col-md-4" th:each="c : ${cours}">
+        <a th:href="@{/teacher/progression/{id}(id=${c.id})}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-0 card-hover">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="badge bg-success fs-6" th:text="${c.code}">CODE</span>
+                        <i class="bi bi-chevron-right text-muted"></i>
+                    </div>
+                    <h5 class="card-title fw-bold" th:text="${c.title}">Titre du cours</h5>
+                    <p class="card-text text-muted small"
+                       th:text="${c.description != null ? #strings.abbreviate(c.description, 80) : 'Aucune description'}">
+                    </p>
+                </div>
+                <div class="card-footer bg-white border-0 pt-0">
+                    <small class="text-success fw-semibold">
+                        <i class="bi bi-people me-1"></i>Voir la progression des étudiants →
+                    </small>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<style>
+    .card-hover { transition: transform 0.15s ease, box-shadow 0.15s ease; cursor: pointer; }
+    .card-hover:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.1) !important; }
+</style>
+
+</body>
+</html>

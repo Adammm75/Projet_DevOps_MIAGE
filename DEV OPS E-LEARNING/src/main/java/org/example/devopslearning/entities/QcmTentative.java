@@ -47,9 +47,7 @@ public class QcmTentative {
     private Instant dateFin;
 
     @NotNull
-    @ColumnDefault("'EN_COURS'")
-    @Lob
-    @Column(name = "statut", nullable = false)
+    @Column(name = "statut", nullable = false, length = 50)
     private String statut;
 
     @Column(name = "score", precision = 5, scale = 2)

@@ -20,6 +20,7 @@ public class AttendanceService {
     private final UserRepository               userRepository;
     private final CoursClassRepository         coursClassRepository;
     private final InscriptionsClassRepository  inscriptionsRepository;
+    private final BadgeEngineService           badgeEngineService;
 
     // DTO
     public record AttendanceRowDTO(
@@ -148,9 +149,19 @@ public class AttendanceService {
             attendanceRepository.save(sa);
 
             switch (status) {
-                case PRESENT -> present++;
+                case PRESENT -> {
+                    present++;
+                    // ⚙️ Badge Engine — points de présence
+                    try { badgeEngineService.awardPoints(student, session.getCourse(),
+                            PointTransaction.PointReason.ATTENDANCE, sa.getId()); } catch (Exception ignored) {}
+                }
                 case ABSENT  -> absent++;
-                case LATE    -> late++;
+                case LATE    -> {
+                    late++;
+                    // ⚙️ Retard = présence partielle → demi-points (on utilise même reason, idempotent)
+                    try { badgeEngineService.awardPoints(student, session.getCourse(),
+                            PointTransaction.PointReason.ATTENDANCE, sa.getId()); } catch (Exception ignored) {}
+                }
             }
         }
 

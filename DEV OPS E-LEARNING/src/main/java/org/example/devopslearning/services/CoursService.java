@@ -12,6 +12,7 @@ import org.example.devopslearning.repositories.CourseEnrollmentRepository;
 import org.example.devopslearning.repositories.CourseResourceRepository;
 import org.example.devopslearning.repositories.UserRepository;
 import org.springframework.stereotype.Service;
+import org.example.devopslearning.repositories.CourseTeacherRepository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -25,7 +26,8 @@ public class CoursService {
     private final CourseResourceRepository ressourceCoursRepository;
     private final AssignmentRepository assignmentRepository;
     private final UserRepository userRepository;
-    private final CourseEnrollmentRepository courseEnrollmentRepository; // ✅ AJOUTÉ
+    private final CourseEnrollmentRepository courseEnrollmentRepository;
+    private final CourseTeacherRepository courseTeacherRepository;
 
     // ========================================
     // MÉTHODES DE BASE (CRUD)
@@ -35,7 +37,24 @@ public class CoursService {
      * ✅ Récupère tous les cours d'un enseignant
      */
     public List<Cours> getCoursesByTeacher(User teacher) {
-        return coursRepository.findByCreatedBy(teacher);
+        // Cherche les cours créés par ce prof OU assignés via course_teachers
+        List<Cours> parCreation = coursRepository.findByCreatedBy(teacher);
+        List<Cours> parAssignment = courseTeacherRepository
+                .findByTeacherId(teacher.getId())
+                .stream()
+                .map(ct -> ct.getCourse())
+                .collect(java.util.stream.Collectors.toList());
+
+        // Fusionner sans doublons
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        java.util.List<Cours> result = new java.util.ArrayList<>();
+        for (Cours c : parCreation) {
+            if (ids.add(c.getId())) result.add(c);
+        }
+        for (Cours c : parAssignment) {
+            if (ids.add(c.getId())) result.add(c);
+        }
+        return result;
     }
 
     /**

@@ -15,25 +15,22 @@ public interface StudentPointsRepository extends JpaRepository<StudentPoints, Lo
 
     Optional<StudentPoints> findByStudentIdAndCourseId(Long studentId, Long courseId);
 
-    List<StudentPoints> findByStudentId(Long studentId);
+    /** Classement par points décroissants pour un cours */
+    @Query("SELECT sp FROM StudentPoints sp WHERE sp.course.id = :courseId ORDER BY sp.totalPoints DESC")
+    List<StudentPoints> findByCourseIdOrderByPointsDesc(@Param("courseId") Long courseId);
 
-    List<StudentPoints> findByCourseId(Long courseId);
+    /** Étudiants par niveau pour un cours */
+    List<StudentPoints> findByCourseIdAndAcademicLevel(Long courseId, AcademicLevel level);
 
-    /**
-     * Compte le nombre d'étudiants par niveau pour un cours donné.
-     */
+    /** Répartition des niveaux pour un cours */
     @Query("SELECT sp.academicLevel, COUNT(sp) FROM StudentPoints sp WHERE sp.course.id = :courseId GROUP BY sp.academicLevel")
     List<Object[]> countByLevelForCourse(@Param("courseId") Long courseId);
 
-    /**
-     * Étudiants en difficulté : niveau DÉCOUVERTE pour un cours donné.
-     */
-    @Query("SELECT sp FROM StudentPoints sp WHERE sp.course.id = :courseId AND sp.academicLevel = :level ORDER BY sp.totalPoints ASC")
-    List<StudentPoints> findByCourseIdAndAcademicLevel(@Param("courseId") Long courseId, @Param("level") AcademicLevel level);
+    /** Moyenne des points d'un cours */
+    @Query("SELECT AVG(sp.totalPoints) FROM StudentPoints sp WHERE sp.course.id = :courseId")
+    Double avgPointsForCourse(@Param("courseId") Long courseId);
 
-    /**
-     * Classement des étudiants d'un cours par points.
-     */
-    @Query("SELECT sp FROM StudentPoints sp WHERE sp.course.id = :courseId ORDER BY sp.totalPoints DESC")
-    List<StudentPoints> findByCourseIdOrderByPointsDesc(@Param("courseId") Long courseId);
+    /** Points totaux cumulés de l'étudiant sur tous ses cours */
+    @Query("SELECT SUM(sp.totalPoints) FROM StudentPoints sp WHERE sp.student.id = :studentId")
+    Integer sumPointsByStudent(@Param("studentId") Long studentId);
 }

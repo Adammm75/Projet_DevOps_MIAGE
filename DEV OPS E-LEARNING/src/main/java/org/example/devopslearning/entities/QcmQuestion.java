@@ -38,9 +38,7 @@ public class QcmQuestion {
     private String texteQuestion;
 
     @NotNull
-    @ColumnDefault("'CHOIX_SIMPLE'")
-    @Lob
-    @Column(name = "type_question", nullable = false)
+    @Column(name = "type_question", nullable = false, length = 50)
     private String typeQuestion;
 
     @NotNull

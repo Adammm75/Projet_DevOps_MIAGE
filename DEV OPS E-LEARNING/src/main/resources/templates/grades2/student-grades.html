@@ -65,15 +65,19 @@
                         <span th:text="${note.cours?.title}">Cours</span>
                     </td>
                     <td>
-                            <span class="badge fs-6" th:classappend="${note.noteFinale.doubleValue() >= 10} ? 'bg-success' : 'bg-danger'">
-                                <span th:text="${#numbers.formatDecimal(note.noteFinale, 1, 2)}">0.00</span>/20
-                            </span>
+                        <!-- Note null = en attente -->
+                        <span th:if="${note.noteFinale == null}" class="badge bg-secondary fs-6">En attente</span>
+                        <span th:if="${note.noteFinale != null}"
+                              class="badge fs-6"
+                              th:classappend="${note.noteFinale.doubleValue() >= 10} ? 'bg-success' : 'bg-danger'"
+                              th:text="${#numbers.formatDecimal(note.noteFinale, 1, 2) + '/20'}">0.00/20</span>
                     </td>
                     <td>
-                        <span th:if="${note.noteFinale.doubleValue() >= 10}" class="badge bg-success">Validé</span>
-                        <span th:if="${note.noteFinale.doubleValue() < 10}" class="badge bg-danger">Non validé</span>
+                        <span th:if="${note.noteFinale == null}" class="badge bg-secondary">En attente</span>
+                        <span th:if="${note.noteFinale != null and note.noteFinale.doubleValue() >= 10}" class="badge bg-success">Validé</span>
+                        <span th:if="${note.noteFinale != null and note.noteFinale.doubleValue() < 10}" class="badge bg-danger">Non validé</span>
                     </td>
-                    <td th:text="${#temporals.format(note.createdAt, 'dd/MM/yyyy')}">Date</td>
+                    <td th:text="${note.createdAt != null ? #temporals.format(note.createdAt, 'dd/MM/yyyy') : '—'}">Date</td>
                 </tr>
                 </tbody>
             </table>

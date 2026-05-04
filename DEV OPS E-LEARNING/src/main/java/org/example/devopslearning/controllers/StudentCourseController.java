@@ -1,38 +1,18 @@
 package org.example.devopslearning.controllers;
 
 import lombok.RequiredArgsConstructor;
-import org.example.devopslearning.entities.Cours;
-import org.example.devopslearning.entities.User;
-import org.example.devopslearning.entities.UserCourseStep;
-import org.example.devopslearning.services.CourseAccessService;
-import org.example.devopslearning.services.CourseStepService;
-import org.example.devopslearning.services.CoursService;
-import org.example.devopslearning.services.StudentActivityService; // ✅ AJOUTÉ
-import org.example.devopslearning.entities.*;
-import org.example.devopslearning.services.CourseAccessService;
-import org.example.devopslearning.services.CoursService;
-import org.example.devopslearning.services.StudentAssignmentService;
-import org.example.devopslearning.services.UserService;
 import org.example.devopslearning.entities.*;
 import org.example.devopslearning.services.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.util.List;
-
-/**
- * 📚 CONTRÔLEUR COURS ÉTUDIANT - COMPLET
- */
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import org.example.devopslearning.repositories.AssignmentSubmissionRepository;
 
 @Controller
 @RequestMapping("/student/courses")
@@ -42,20 +22,15 @@ public class StudentCourseController {
     private final CourseAccessService courseAccessService;
     private final UserService userService;
     private final CoursService coursService;
-    private final StudentActivityService activityService; // ✅ AJOUTÉ
-    private final CourseStepService courseStepService;
-
     private final StudentAssignmentService studentAssignmentService;
     private final ResourceConsultationService consultationService;
     private final CourseCompletionService completionService;
+    private final AssignmentSubmissionRepository submissionRepository;
 
     // ========================================
     // LISTE DES COURS
     // ========================================
 
-    /**
-     * Liste tous les cours accessibles par l'étudiant
-     */
     @GetMapping
     public String list(Authentication auth, Model model) {
         User student = userService.findByEmail(auth.getName());
@@ -69,10 +44,6 @@ public class StudentCourseController {
     // DÉTAILS D'UN COURS
     // ========================================
 
-    /**
-     * Affiche les détails complets d'un cours avec onglets
-     * (Aperçu, Ressources, Devoirs, QCM)
-     */
     @GetMapping("/{courseId}")
     public String details(@PathVariable Long courseId,
                           @RequestParam(defaultValue = "overview") String tab,
@@ -82,15 +53,12 @@ public class StudentCourseController {
         try {
             User student = userService.findByEmail(auth.getName());
 
-            // Sécurité : empêche accès à un cours non autorisé
             if (!courseAccessService.canAccessCourse(student.getId(), courseId)) {
                 ra.addFlashAttribute("error", "Vous n'avez pas accès à ce cours");
                 return "redirect:/student/courses";
             }
 
             Cours course = courseAccessService.getCourseDetails(courseId);
-
-            // Charger les données selon l'onglet actif
             model.addAttribute("course", course);
             model.addAttribute("activeTab", tab);
 
@@ -99,7 +67,6 @@ public class StudentCourseController {
             model.addAttribute("resources", resources);
             model.addAttribute("resourceCount", resources.size());
 
-            // QCM (si implémenté)
             // IDs des ressources consultées + compteur de progression
             Set<Long> consultedIds = consultationService.getConsultedResourceIds(student.getId(), courseId);
             long consultedCount = consultationService.countConsulted(student.getId(), courseId);
@@ -116,6 +83,13 @@ public class StudentCourseController {
             model.addAttribute("assignments", assignments);
             model.addAttribute("assignmentCount", assignments.size());
 
+            // IDs des devoirs déjà rendus par cet étudiant
+            Set<Long> submittedAssignmentIds = submissionRepository
+                    .findByStudentId(student.getId()).stream()
+                    .map(sub -> sub.getAssignment().getId())
+                    .collect(Collectors.toSet());
+            model.addAttribute("submittedAssignmentIds", submittedAssignmentIds);
+
             // QCM
             List<Qcm> qcms = courseAccessService.getQcms(courseId);
             model.addAttribute("qcms", qcms);
@@ -130,12 +104,6 @@ public class StudentCourseController {
     }
 
     // ========================================
-    // RESSOURCES
-    // ========================================
-
-    /**
-     * Télécharger une ressource
-     */
     // MARQUEUR COURS TERMINÉ
     // ========================================
 
@@ -172,13 +140,11 @@ public class StudentCourseController {
         try {
             User student = userService.findByEmail(auth.getName());
 
-            // Vérifier l'accès au cours
             if (!courseAccessService.canAccessCourse(student.getId(), courseId)) {
                 ra.addFlashAttribute("error", "Accès non autorisé");
                 return "redirect:/student/courses";
             }
 
-            // Vérifier que la ressource appartient au bon cours
             CourseRessource resource = coursService.getResourceById(resourceId);
 
             if (!resource.getCourse().getId().equals(courseId)) {
@@ -186,7 +152,6 @@ public class StudentCourseController {
                 return "redirect:/student/courses/" + courseId;
             }
 
-            // Rediriger vers l'URL S3
             consultationService.markAsConsulted(resourceId, student);
 
             return "redirect:" + resource.getUrl();
@@ -197,9 +162,6 @@ public class StudentCourseController {
         }
     }
 
-    /**
-     * Prévisualiser une ressource (pour PDF)
-     */
     @GetMapping("/{courseId}/resources/{resourceId}/preview")
     public String previewResource(@PathVariable Long courseId,
                                   @PathVariable Long resourceId,
@@ -231,12 +193,6 @@ public class StudentCourseController {
     }
 
     // ========================================
-    // SÉANCES (si implémenté)
-    // ========================================
-
-    /**
-     * Liste des séances d'un cours
-     */
     // SÉANCES
     // ========================================
 
@@ -254,12 +210,6 @@ public class StudentCourseController {
             }
 
             Cours course = coursService.getById(courseId);
-
-            // TODO: Implémenter récupération des séances
-            // List<CourseSession> sessions = courseSessionService.getSessionsByCourse(courseId);
-
-            model.addAttribute("course", course);
-            // model.addAttribute("sessions", sessions);
             model.addAttribute("course", course);
 
             return "courses/student-course-sessions";

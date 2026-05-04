@@ -31,6 +31,9 @@ public class TeacherReminderService {
     private final InscriptionsClassRepository     inscriptionsRepository;
     private final ResourceConsultationRepository  consultationRepository;
     private final CourseResourceRepository        resourceRepository;
+    private final CourseSessionRepository         sessionRepository;
+    private final AttendanceReportRepository      attendanceReportRepository;
+    private final CoursService                    coursService;
 
     private static final int INACTIVITY_DAYS        = 7;
     private static final int CRITICAL_PENDING_COUNT  = 5;
@@ -47,6 +50,7 @@ public class TeacherReminderService {
         reminders.addAll(buildUncorrectedAssignmentReminders(teacher));
         reminders.addAll(buildUnreadMessageReminders(teacher));
         reminders.addAll(buildInactiveStudentReminders(teacher));
+        reminders.addAll(buildMissingAttendanceReminders(teacher));
 
         // Trier : CRITIQUE → ATTENTION → INFO
         reminders.sort(Comparator
@@ -212,6 +216,77 @@ public class TeacherReminderService {
         return reminders;
     }
 
+
+    // ========================================
+    // 4. APPELS NON VALIDÉS
+    // Séances passées sans feuille d'appel
+    // ========================================
+
+    private List<ReminderDTO> buildMissingAttendanceReminders(User teacher) {
+        List<Cours> courses = coursService.getCoursesByTeacher(teacher);
+        Instant now = Instant.now();
+        List<ReminderDTO> reminders = new ArrayList<>();
+
+        for (Cours course : courses) {
+            List<org.example.devopslearning.entities.CourseSession> sessions =
+                    sessionRepository.findByCourseId(course.getId());
+
+            // CAS 1 : Aucune séance créée pour ce cours
+            if (sessions.isEmpty()) {
+                reminders.add(new ReminderDTO(
+                        ReminderType.APPEL_NON_VALIDE,
+                        ReminderLevel.INFO,
+                        "Aucune séance créée — " + course.getCode(),
+                        "Ce cours n'a encore aucune séance planifiée. Créez une séance pour pouvoir faire l'appel.",
+                        course.getCode(),
+                        course.getTitle(),
+                        Instant.now(),
+                        "/teacher/courses/" + course.getId()
+                ));
+                continue;
+            }
+
+            // CAS 2 : Séances passées sans appel validé
+            List<org.example.devopslearning.entities.CourseSession> missedSessions = sessions.stream()
+                    .filter(s -> s.getSessionDate().isBefore(now))
+                    .filter(s -> !attendanceReportRepository.existsBySessionId(s.getId()))
+                    .collect(java.util.stream.Collectors.toList());
+
+            if (missedSessions.isEmpty()) continue;
+
+            int count = missedSessions.size();
+            ReminderLevel level = count >= 3 ? ReminderLevel.CRITIQUE
+                    : count == 2             ? ReminderLevel.ATTENTION
+                    : ReminderLevel.INFO;
+
+            org.example.devopslearning.entities.CourseSession oldest = missedSessions.stream()
+                    .min(Comparator.comparing(org.example.devopslearning.entities.CourseSession::getSessionDate))
+                    .orElse(missedSessions.get(0));
+
+            long daysSince = ChronoUnit.DAYS.between(oldest.getSessionDate(), now);
+
+            String message = count == 1
+                    ? "1 appel non validé — séance du " + DATE_FMT.format(oldest.getSessionDate())
+                    + " (il y a " + daysSince + " jour(s))"
+                    : count + " appels non validés dont le plus ancien date du "
+                    + DATE_FMT.format(oldest.getSessionDate())
+                    + " (il y a " + daysSince + " jour(s))";
+
+            reminders.add(new ReminderDTO(
+                    ReminderType.APPEL_NON_VALIDE,
+                    level,
+                    "Appel non validé — " + course.getCode(),
+                    message,
+                    course.getCode(),
+                    course.getTitle(),
+                    oldest.getSessionDate(),
+                    "/teacher/attendance/" + oldest.getId()
+            ));
+        }
+
+        return reminders;
+    }
+
     // ========================================
     // ENUMS & DTO
     // ========================================
@@ -219,7 +294,8 @@ public class TeacherReminderService {
     public enum ReminderType {
         DEVOIR_NON_CORRIGE,
         MESSAGE_NON_LU,
-        ETUDIANT_INACTIF
+        ETUDIANT_INACTIF,
+        APPEL_NON_VALIDE
     }
 
     public enum ReminderLevel {

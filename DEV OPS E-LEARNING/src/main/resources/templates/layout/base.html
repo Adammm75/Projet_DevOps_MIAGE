@@ -171,6 +171,13 @@
                     <i class="bi bi-graph-up-arrow me-2"></i>Mon avancement
                 </a>
 
+                <!-- Badge Engine Feature 6 -->
+                <a class="nav-link"
+                   th:href="@{/badges/student}"
+                   th:classappend="${#strings.startsWith(currentPath, '/badges/student')} ? 'active' : ''">
+                    <i class="bi bi-award-fill me-2" style="color:#f59e0b;"></i>Mon XP &amp; Badges
+                </a>
+
                 <div class="nav-section-title">Communication</div>
 
                 <!-- Messagerie -->
@@ -259,6 +266,13 @@
                    th:href="@{/teacher/progression}"
                    th:classappend="${#strings.startsWith(currentPath, '/teacher/progression')} ? 'active' : ''">
                     <i class="bi bi-bar-chart-line me-2"></i>Suivi de la classe
+                </a>
+
+                <!-- Badge Engine Feature 6 -->
+                <a class="nav-link"
+                   th:href="@{/badges/teacher}"
+                   th:classappend="${#strings.startsWith(currentPath, '/badges/teacher')} ? 'active' : ''">
+                    <i class="bi bi-trophy-fill me-2" style="color:#f59e0b;"></i>XP &amp; Badges groupe
                 </a>
 
                 <!-- Commentaires pédagogiques -->

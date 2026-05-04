@@ -1,42 +1,102 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layout/base :: layout(~{::body})}">
-
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
 <body>
-<div class="row mb-4">
+
+<div class="row mb-4 align-items-center">
     <div class="col">
-        <h2 class="mb-1">
-            <i class="bi bi-bar-chart-line me-2"></i>Ma Progression
-        </h2>
-        <p class="text-muted mb-0">Sélectionnez un cours pour voir vos points, niveau et badges.</p>
+        <h2 class="fw-bold mb-1"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Mon tableau de progression</h2>
+        <p class="text-muted mb-0">Visualisez votre avancement dans chaque cours.</p>
+    </div>
+    <div class="col-auto" th:if="${globalProgress != null}">
+        <div class="text-center">
+            <div class="fw-bold fs-4 text-primary" th:text="${globalProgress} + '%'">0%</div>
+            <small class="text-muted">Progression globale</small>
+        </div>
     </div>
 </div>
 
-<div th:if="${cours == null || #lists.isEmpty(cours)}" class="text-center py-5 text-muted">
-    <i class="bi bi-inbox fs-1 d-block mb-3"></i>
-    <p>Vous n'êtes inscrit à aucun cours pour le moment.</p>
+<!-- Barre globale -->
+<div class="card border-0 shadow-sm mb-4" th:if="${globalProgress != null}">
+    <div class="card-body py-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-semibold"><i class="bi bi-speedometer2 me-1 text-primary"></i>Progression moyenne toutes matières</span>
+            <span class="fw-bold" th:text="${globalProgress} + '%'">0%</span>
+        </div>
+        <div class="progress rounded-pill" style="height:16px;">
+            <div class="progress-bar rounded-pill bg-primary" th:style="'width:' + ${globalProgress} + '%'"></div>
+        </div>
+    </div>
 </div>
 
-<div class="row g-3" th:unless="${cours == null || #lists.isEmpty(cours)}">
-    <div class="col-md-4" th:each="c : ${cours}">
-        <a th:href="@{/progression/student/{id}(id=${c.id})}" class="text-decoration-none">
-            <div class="card h-100 shadow-sm border-0 card-hover">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <span class="badge bg-primary fs-6" th:text="${c.code}">CODE</span>
-                        <i class="bi bi-chevron-right text-muted"></i>
+<!-- Aucun cours -->
+<div th:if="${#lists.isEmpty(progressions)}" class="text-center py-5 text-muted">
+    <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+    <h5>Vous n'êtes inscrit à aucun cours.</h5>
+    <a th:href="@{/student/courses}" class="btn btn-primary mt-2"><i class="bi bi-search me-1"></i>Découvrir les cours</a>
+</div>
+
+<!-- Grille des cours -->
+<div class="row g-3" th:unless="${#lists.isEmpty(progressions)}">
+    <div class="col-md-4" th:each="p : ${progressions}">
+        <a th:href="@{/progression/student/{id}(id=${p.course.id})}" class="text-decoration-none">
+            <div class="card h-100 border-0 shadow-sm card-hover position-relative">
+
+                <!-- Badge terminé -->
+                <span th:if="${p.courseCompleted}" class="position-absolute top-0 end-0 m-2 badge bg-success">
+                    <i class="bi bi-patch-check-fill me-1"></i>Terminé
+                </span>
+
+                <!-- Badge retard -->
+                <span th:if="${p.lateAssignments > 0 and !p.courseCompleted}" class="position-absolute top-0 end-0 m-2 badge bg-danger">
+                    <i class="bi bi-exclamation-triangle me-1"></i><span th:text="${p.lateAssignments}">0</span> en retard
+                </span>
+
+                <div class="card-body pb-2">
+                    <div class="mb-2">
+                        <span class="badge bg-primary" th:text="${p.course.code}">CODE</span>
                     </div>
-                    <h5 class="card-title fw-bold" th:text="${c.title}">Titre du cours</h5>
-                    <p class="card-text text-muted small"
-                       th:text="${c.description != null ? #strings.abbreviate(c.description, 80) : 'Aucune description'}">
-                        Description...
-                    </p>
+                    <h5 class="card-title fw-bold mb-2" th:text="${p.course.title}">Titre</h5>
+
+                    <!-- % en grand -->
+                    <div class="d-flex align-items-end gap-2 mb-2">
+                        <span class="display-5 fw-bold lh-1 text-primary" th:text="${p.progressPercent} + '%'">0%</span>
+                        <span class="text-muted small mb-1">de progression</span>
+                    </div>
+
+                    <!-- Barre -->
+                    <div class="progress rounded-pill mb-3" style="height:10px;">
+                        <div class="progress-bar rounded-pill bg-primary" th:style="'width:' + ${p.progressPercent} + '%'"></div>
+                    </div>
+
+                    <!-- 3 mini indicateurs -->
+                    <div class="row g-1 text-center">
+                        <div class="col-4">
+                            <div class="p-1 rounded-2 bg-info bg-opacity-10">
+                                <div class="fw-bold small text-info" th:text="${p.consultedResources} + '/' + ${p.totalResources}">0/0</div>
+                                <div style="font-size:0.65rem;" class="text-muted">Ressources</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-1 rounded-2 bg-warning bg-opacity-10">
+                                <div class="fw-bold small text-warning" th:text="${p.submittedAssignments} + '/' + ${p.totalAssignments}">0/0</div>
+                                <div style="font-size:0.65rem;" class="text-muted">Devoirs</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-1 rounded-2 bg-danger bg-opacity-10">
+                                <div class="fw-bold small text-danger" th:text="${p.completedQcm} + '/' + ${p.totalQcm}">0/0</div>
+                                <div style="font-size:0.65rem;" class="text-muted">Quiz</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="card-footer bg-white border-0 pt-0">
-                    <small class="text-primary fw-semibold">
-                        <i class="bi bi-graph-up me-1"></i>Voir ma progression →
-                    </small>
+
+                <!-- Note si dispo -->
+                <div class="card-footer bg-white border-0 pt-0 pb-3 px-3" th:if="${p.courseGrade != null}">
+                    <span class="badge bg-success" th:text="'Note : ' + ${p.courseGrade} + '/20 — ' + ${p.mention}"></span>
+                </div>
+                <div class="card-footer bg-white border-0 pt-0 pb-2 px-3" th:unless="${p.courseGrade != null}">
+                    <small class="text-primary fw-semibold"><i class="bi bi-graph-up me-1"></i>Voir le détail →</small>
                 </div>
             </div>
         </a>
@@ -45,7 +105,8 @@
 
 <style>
     .card-hover { transition: transform 0.15s ease, box-shadow 0.15s ease; cursor: pointer; }
-    .card-hover:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.1) !important; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important; }
 </style>
+
 </body>
 </html>

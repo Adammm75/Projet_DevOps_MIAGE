@@ -3,10 +3,12 @@ package org.example.devopslearning.controllers;
 import lombok.RequiredArgsConstructor;
 import org.example.devopslearning.entities.CourseRessource;
 import org.example.devopslearning.entities.User;
+import org.example.devopslearning.services.BadgeEngineService;
 import org.example.devopslearning.services.CourseAccessService;
 import org.example.devopslearning.services.UserService;
 import org.example.devopslearning.services.CoursService;
 import org.springframework.security.core.Authentication;
+import org.example.devopslearning.entities.PointTransaction.PointReason;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,6 +26,7 @@ public class CourseResourceController {
     private final CoursService coursService;
     private final CourseAccessService courseAccessService;
     private final UserService userService;
+    private final BadgeEngineService badgeEngineService;
 
     /**
      * ✅ TÉLÉCHARGER un fichier
@@ -111,6 +114,16 @@ public class CourseResourceController {
             }
 
             System.out.println("📁 URL de visualisation: " + fileUrl);
+
+            // ⚙️ Badge Engine — points pour consultation ressource
+            try {
+                if (courseAccessService.isStudent(user) && courseId != null) {
+                    org.example.devopslearning.entities.Cours course =
+                            coursService.getById(courseId);
+                    badgeEngineService.awardPoints(user, course,
+                            PointReason.RESOURCE_CONSULTED, resource.getId());
+                }
+            } catch (Exception ignored) {}
 
             // 5. Redirection DIRECTE vers l'URL S3 HTTPS
             return "redirect:" + fileUrl;

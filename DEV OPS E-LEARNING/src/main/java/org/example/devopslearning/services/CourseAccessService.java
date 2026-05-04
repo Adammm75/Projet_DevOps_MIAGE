@@ -103,4 +103,23 @@ public class CourseAccessService {
     public List<Qcm> getQcms(Long courseId) {
         return qcmRepository.findByCoursIdAndPublie(courseId, true);
     }
+
+    /**
+     * Compte le nombre d'étudiants inscrits dans un cours
+     * (via les classes liées au cours)
+     */
+    public int countStudentsInCourse(Long courseId) {
+        // Classes liées au cours
+        List<Long> classeIds = coursClassRepo.findByCoursId(courseId).stream()
+                .map(cc -> cc.getClasse().getId())
+                .collect(Collectors.toList());
+
+        // Étudiants distincts dans ces classes
+        Set<Long> studentIds = classeIds.stream()
+                .flatMap(cid -> inscriptionsRepo.findByClasseId(cid).stream())
+                .map(i -> i.getEtudiant().getId())
+                .collect(Collectors.toSet());
+
+        return studentIds.size();
+    }
 }

@@ -95,9 +95,13 @@
                                   class="badge rounded-pill bg-secondary bg-opacity-50 text-dark">
                                 <i class="bi bi-person-dash me-1"></i>Inactivité
                             </span>
+                            <span th:if="${r.type.name() == 'APPEL_NON_VALIDE'}"
+                                  class="badge rounded-pill bg-secondary bg-opacity-50 text-dark">
+                                <i class="bi bi-clipboard-check me-1"></i>Appel
+                            </span>
                             <!-- Badge cours -->
                             <span th:if="${r.courseCode != null}"
-                                  class="badge bg-primary bg-opacity-75 rounded-pill"
+                                  class="badge bg-warning text-dark rounded-pill"
                                   th:text="${r.courseCode}">CODE</span>
                         </div>
                         <div class="text-muted small" th:text="${r.message}">Message</div>
@@ -117,6 +121,14 @@
                                 </span>
                                 <span th:case="'ETUDIANT_INACTIF'">
                                     <i class="bi bi-bar-chart me-1"></i>Voir suivi
+                                </span>
+                                <span th:case="'APPEL_NON_VALIDE'">
+                                    <span th:if="${r.actionUrl != null && #strings.contains(r.actionUrl, '/teacher/attendance/')}">
+                                        <i class="bi bi-clipboard-check me-1"></i>Faire l'appel
+                                    </span>
+                                    <span th:unless="${r.actionUrl != null && #strings.contains(r.actionUrl, '/teacher/attendance/')}">
+                                        <i class="bi bi-calendar-plus me-1"></i>Créer une séance
+                                    </span>
                                 </span>
                             </span>
                         </a>
