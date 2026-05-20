@@ -196,6 +196,9 @@
                           class="badge bg-danger ms-2"
                           th:text="${unreadCount}">0</span>
                 </a>
+                <a class="nav-link" th:href="@{/student/collaboration}">
+    Collaboration
+</a>
 
                 <div class="nav-section-title">Compte</div>
 
@@ -304,6 +307,10 @@
                    th:classappend="${#strings.startsWith(currentPath, '/notifications')} ? 'active' : ''">
                     <i class="bi bi-bell me-2"></i>Notifications
                 </a>
+                <a class="nav-link" th:href="@{/teacher/collaboration}">
+    <i class="fas fa-users"></i>
+    <span>Collaboration intelligente</span>
+</a>
 
             </div>
 

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mes disponibilités</title>
+    <style>
+        body{font-family:Arial,sans-serif;margin:24px;background:#f6f7fb;color:#1f2937}.container{max-width:900px;margin:auto}.card{background:white;border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 8px 24px rgba(0,0,0,.06)}.btn{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}.btn-primary{background:#2563eb;color:white}.btn-danger{background:#dc2626;color:white}.btn-light{background:#e5e7eb;color:#111827}.success{padding:12px;background:#dcfce7;border-radius:10px;margin-bottom:12px}.error{padding:12px;background:#fee2e2;border-radius:10px;margin-bottom:12px}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left}input,select{padding:9px;border-radius:8px;border:1px solid #d1d5db;margin-right:8px}label{font-weight:600;font-size:13px}
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Mes disponibilités</h1>
+    <p><a class="btn btn-light" th:href="@{/student/collaboration}">Retour</a></p>
+
+    <div th:if="${success}" class="success" th:text="${success}"></div>
+    <div th:if="${error}" class="error" th:text="${error}"></div>
+
+    <div class="card">
+        <h2>Ajouter un créneau</h2>
+        <form th:action="@{/student/collaboration/availability}" method="post">
+            <label>Jour</label>
+            <select name="dayOfWeek">
+                <option th:each="day : ${days}" th:value="${day}" th:text="${day}"></option>
+            </select>
+            <label>Début</label><input type="time" name="startTime" required>
+            <label>Fin</label><input type="time" name="endTime" required>
+            <label>Format</label>
+            <select name="placeMode">
+                <option th:each="mode : ${placeModes}" th:value="${mode}" th:text="${mode}"></option>
+            </select>
+            <button class="btn btn-primary" type="submit">Ajouter</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Créneaux actifs</h2>
+        <div th:if="${#lists.isEmpty(availabilities)}">Aucun créneau. Ajoute au moins deux créneaux pour améliorer le matching.</div>
+        <table th:if="${!#lists.isEmpty(availabilities)}">
+            <thead><tr><th>Jour</th><th>Début</th><th>Fin</th><th>Format</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="availability : ${availabilities}">
+                <td th:text="${availability.dayOfWeek}">MONDAY</td>
+                <td th:text="${availability.startTime}">09:00</td>
+                <td th:text="${availability.endTime}">10:00</td>
+                <td th:text="${availability.placeMode}">BOTH</td>
+                <td>
+                    <form th:action="@{/student/collaboration/availability/{id}/delete(id=${availability.id})}" method="post">
+                        <button class="btn btn-danger" type="submit">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

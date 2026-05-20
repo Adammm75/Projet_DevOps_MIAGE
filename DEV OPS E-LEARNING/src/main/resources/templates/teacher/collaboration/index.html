@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>ISMS - Collaboration enseignant</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+            background: #f6f7fb;
+            color: #1f2937;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        h1 {
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 16px;
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-light {
+            background: #e5e7eb;
+            color: #111827;
+        }
+
+        .badge {
+            border-radius: 999px;
+            padding: 4px 10px;
+            background: #eef2ff;
+            color: #3730a3;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .empty {
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        td,
+        th {
+            padding: 10px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f9fafb;
+            font-size: 13px;
+        }
+
+        .reason {
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        @media (max-width: 800px) {
+            body {
+                margin: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>ISMS - Suivi des collaborations</h1>
+    <p class="subtitle">
+        Visualisation enseignant des suggestions de collaboration et des sessions créées par les étudiants.
+    </p>
+
+    <div class="card">
+        <h2>Mes cours</h2>
+
+        <div th:if="${courses == null or #lists.isEmpty(courses)}" class="empty">
+            Aucun cours trouvé pour ce compte enseignant.
+        </div>
+
+        <div th:if="${courses != null and !#lists.isEmpty(courses)}" class="grid">
+            <div th:each="course : ${courses}"
+                 style="border:1px solid #e5e7eb; border-radius:14px; padding:16px; background:#fafafa;">
+
+                <h3 style="margin-top:0;" th:text="${course.title}">
+                    Nom du cours
+                </h3>
+
+                <p>
+                    <strong>Code :</strong>
+                    <span th:text="${course.code}">CODE</span>
+                </p>
+
+                <a class="btn btn-primary"
+                   th:href="@{/teacher/collaboration/course(courseId=${course.id})}">
+                    Voir les suggestions du cours
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Dernières suggestions de collaboration</h2>
+
+        <div th:if="${suggestions == null or #lists.isEmpty(suggestions)}" class="empty">
+            Aucune suggestion trouvée pour tes cours.
+        </div>
+
+        <table th:if="${suggestions != null and !#lists.isEmpty(suggestions)}">
+            <thead>
+            <tr>
+                <th>Cours</th>
+                <th>Demandeur</th>
+                <th>Étudiant proposé</th>
+                <th>Score</th>
+                <th>Format</th>
+                <th>Créneau</th>
+                <th>Statut</th>
+                <th>Raison</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="suggestion : ${suggestions}">
+                <td th:text="${suggestion.course != null ? suggestion.course.title : 'Cours inconnu'}">
+                    Cours
+                </td>
+
+                <td th:text="${suggestion.requester != null ? suggestion.requester.firstName + ' ' + suggestion.requester.lastName : 'Étudiant inconnu'}">
+                    Demandeur
+                </td>
+
+                <td th:text="${suggestion.suggestedStudent != null ? suggestion.suggestedStudent.firstName + ' ' + suggestion.suggestedStudent.lastName : 'Étudiant inconnu'}">
+                    Étudiant proposé
+                </td>
+
+                <td>
+                    <span class="badge"
+                          th:text="${#numbers.formatDecimal(suggestion.matchScore, 1, 1)} + '%'">
+                        90%
+                    </span>
+                </td>
+
+                <td th:text="${suggestion.mode != null ? suggestion.mode.label : 'Format inconnu'}">
+                    Format
+                </td>
+
+                <td th:text="${suggestion.commonSlotLabel != null ? suggestion.commonSlotLabel : 'Créneau non défini'}">
+                    Créneau
+                </td>
+
+                <td th:text="${suggestion.status}">
+                    PENDING
+                </td>
+
+                <td>
+                    <small class="reason"
+                           th:text="${suggestion.reason != null ? suggestion.reason : 'Aucune raison renseignée'}">
+                        Raison
+                    </small>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Sessions créées</h2>
+
+        <div th:if="${sessions == null or #lists.isEmpty(sessions)}" class="empty">
+            Aucune session créée pour tes cours.
+        </div>
+
+        <div th:if="${sessions != null and !#lists.isEmpty(sessions)}"
+             style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px;">
+
+            <div th:each="studySession : ${sessions}"
+                 style="border:1px solid #e5e7eb; border-radius:14px; padding:16px; background:#fafafa;">
+
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                    <h3 style="margin:0;"
+                        th:text="${studySession.course != null ? studySession.course.title : 'Cours inconnu'}">
+                        Cours
+                    </h3>
+
+                    <span class="badge"
+                          th:text="${studySession.status != null ? studySession.status : 'PLANNED'}">
+                        PLANNED
+                    </span>
+                </div>
+
+                <p>
+                    <strong>Étudiant A :</strong>
+                    <span th:text="${studySession.studentA != null ? studySession.studentA.firstName + ' ' + studySession.studentA.lastName : 'Étudiant A inconnu'}">
+                        Étudiant A
+                    </span>
+                </p>
+
+                <p>
+                    <strong>Étudiant B :</strong>
+                    <span th:text="${studySession.studentB != null ? studySession.studentB.firstName + ' ' + studySession.studentB.lastName : 'Étudiant B inconnu'}">
+                        Étudiant B
+                    </span>
+                </p>
+
+                <p>
+                    <strong>Date :</strong>
+                    <span th:text="${studySession.scheduledFor != null ? studySession.scheduledFor : 'Date non définie'}">
+                        Date
+                    </span>
+                </p>
+
+                <p>
+                    <strong>Durée :</strong>
+                    <span th:text="${studySession.durationMinutes + ' min'}">
+                        60 min
+                    </span>
+                </p>
+
+                <p>
+                    <strong>Format :</strong>
+                    <span th:text="${studySession.mode != null ? studySession.mode.label : 'Format inconnu'}">
+                        Format
+                    </span>
+                </p>
+
+                <p>
+                    <strong>Lieu :</strong>
+                    <span th:text="${studySession.location != null ? studySession.location : 'Lieu non défini'}">
+                        Lieu
+                    </span>
+                </p>
+
+                <p>
+                    <strong>Objectif :</strong>
+                    <span th:text="${studySession.learningObjective != null ? studySession.learningObjective : 'Objectif non défini'}">
+                        Objectif
+                    </span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <a class="btn btn-light" th:href="@{/dashboard}">
+        Retour au dashboard
+    </a>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,73 @@
+package org.example.devopslearning.controllers;
+
+import lombok.RequiredArgsConstructor;
+import org.example.devopslearning.entities.Cours;
+import org.example.devopslearning.entities.User;
+import org.example.devopslearning.repositories.CoursRepository;
+import org.example.devopslearning.repositories.StudyMatchSuggestionRepository;
+import org.example.devopslearning.repositories.StudySessionRepository;
+import org.example.devopslearning.services.UserService;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.List;
+
+@Controller
+@RequiredArgsConstructor
+@RequestMapping("/teacher/collaboration")
+public class TeacherCollaborationController {
+
+    private final CoursRepository coursRepository;
+    private final StudyMatchSuggestionRepository studyMatchSuggestionRepository;
+    private final StudySessionRepository studySessionRepository;
+    private final UserService userService;
+
+    @GetMapping
+    public String index(Authentication authentication, Model model) {
+        User currentUser = currentUser(authentication);
+
+        List<Cours> courses = coursRepository.findAll()
+                .stream()
+                .filter(course -> course.getCreatedBy() != null)
+                .filter(course -> course.getCreatedBy().getId().equals(currentUser.getId()))
+                .toList();
+
+        model.addAttribute("courses", courses);
+        model.addAttribute("suggestions", studyMatchSuggestionRepository
+                .findTop20ByCourse_CreatedBy_IdOrderByCreatedAtDesc(currentUser.getId()));
+        model.addAttribute("sessions", studySessionRepository
+                .findByCourse_CreatedBy_IdOrderByScheduledForDesc(currentUser.getId()));
+
+        return "teacher/collaboration/index";
+    }
+
+    @GetMapping("/course")
+    public String courseSuggestions(Authentication authentication,
+            @RequestParam Long courseId,
+            Model model) {
+        User currentUser = currentUser(authentication);
+
+        Cours course = coursRepository.findById(courseId)
+                .orElseThrow(() -> new IllegalArgumentException("Cours introuvable."));
+
+        if (course.getCreatedBy() == null || !course.getCreatedBy().getId().equals(currentUser.getId())) {
+            throw new IllegalArgumentException("Tu ne peux consulter que tes propres cours.");
+        }
+
+        model.addAttribute("course", course);
+        model.addAttribute("suggestions", studyMatchSuggestionRepository.findByCourseIdOrderByMatchScoreDesc(courseId));
+
+        return "teacher/collaboration/course-suggestions";
+    }
+
+    private User currentUser(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            throw new IllegalStateException("Utilisateur non authentifié.");
+        }
+
+        return userService.findByEmail(authentication.getName());
+    }
+}
