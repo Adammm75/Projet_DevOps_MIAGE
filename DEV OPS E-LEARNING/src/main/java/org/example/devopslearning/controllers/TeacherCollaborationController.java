@@ -14,6 +14,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
+import org.example.devopslearning.entities.StudySession;
+import org.example.devopslearning.repositories.StudySessionExternalIntegrationRepository;
+import org.example.devopslearning.services.GoogleCalendarOAuthService;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Controller
 @RequiredArgsConstructor
@@ -24,6 +30,8 @@ public class TeacherCollaborationController {
     private final StudyMatchSuggestionRepository studyMatchSuggestionRepository;
     private final StudySessionRepository studySessionRepository;
     private final UserService userService;
+    private final GoogleCalendarOAuthService googleCalendarOAuthService;
+    private final StudySessionExternalIntegrationRepository externalIntegrationRepository;
 
     @GetMapping
     public String index(Authentication authentication, Model model) {
@@ -38,8 +46,21 @@ public class TeacherCollaborationController {
         model.addAttribute("courses", courses);
         model.addAttribute("suggestions", studyMatchSuggestionRepository
                 .findTop20ByCourse_CreatedBy_IdOrderByCreatedAtDesc(currentUser.getId()));
-        model.addAttribute("sessions", studySessionRepository
-                .findByCourse_CreatedBy_IdOrderByScheduledForDesc(currentUser.getId()));
+        List<StudySession> sessions = studySessionRepository
+                .findByStudentAIdOrStudentBIdOrderByScheduledForDesc(currentUser.getId(), currentUser.getId());
+
+        Map<Long, String> calendarLinks = new HashMap<>();
+
+        for (StudySession session : sessions) {
+            externalIntegrationRepository.findBySessionId(session.getId())
+                    .filter(integration -> integration.getCalendarHtmlLink() != null)
+                    .ifPresent(integration -> calendarLinks.put(session.getId(), integration.getCalendarHtmlLink()));
+        }
+
+        model.addAttribute("sessions", sessions);
+        model.addAttribute("calendarLinks", calendarLinks);
+        model.addAttribute("googleCalendarEnabled", googleCalendarOAuthService.isCalendarConfigured());
+        model.addAttribute("googleCalendarConnected", googleCalendarOAuthService.isConnected(currentUser));
 
         return "teacher/collaboration/index";
     }

@@ -21,6 +21,7 @@ public class StudySessionService {
     private final StudyMatchSuggestionRepository suggestionRepository;
     private final StudySessionRepository studySessionRepository;
     private final CollaborationNotificationService collaborationNotificationService;
+    private final GoogleCalendarEventService googleCalendarEventService;
 
     @Transactional
     public StudySession acceptSuggestion(User student, Long suggestionId) {
@@ -46,6 +47,7 @@ public class StudySessionService {
         suggestionRepository.save(suggestion);
 
         StudySession createdSession = createSessionFromSuggestion(suggestion);
+        googleCalendarEventService.createEventForSession(createdSession);
 
         collaborationNotificationService.notify(
                 suggestion.getRequester(),
@@ -142,7 +144,8 @@ public class StudySessionService {
         for (StudyMatchSuggestion suggestion : suggestions) {
             if (suggestion.getStatus() == CollaborationSuggestionStatus.ACCEPTED
                     && studySessionRepository.findBySuggestionId(suggestion.getId()).isEmpty()) {
-                createSessionFromSuggestion(suggestion);
+                StudySession createdSession = createSessionFromSuggestion(suggestion);
+                googleCalendarEventService.createEventForSession(createdSession);
             }
         }
     }

@@ -17,6 +17,15 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.example.devopslearning.services.CourseAccessService;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.example.devopslearning.config.GoogleIntegrationProperties;
+import org.example.devopslearning.services.GoogleCalendarOAuthService;
+import org.example.devopslearning.entities.StudySession;
+import org.example.devopslearning.repositories.StudySessionExternalIntegrationRepository;
+import org.example.devopslearning.services.GoogleCalendarEventService;
+import org.example.devopslearning.services.GoogleCalendarOAuthService;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -35,6 +44,10 @@ public class StudentCollaborationController {
     private final StudySessionRepository studySessionRepository;
     private final UserService userService;
     private final CourseAccessService courseAccessService;
+    private final GoogleIntegrationProperties googleIntegrationProperties;
+    private final GoogleCalendarOAuthService googleCalendarOAuthService;
+    private final GoogleCalendarEventService googleCalendarEventService;
+    private final StudySessionExternalIntegrationRepository externalIntegrationRepository;
 
     @GetMapping
     public String index(Authentication authentication, Model model) {
@@ -46,12 +59,41 @@ public class StudentCollaborationController {
         model.addAttribute("availabilities", studentAvailabilityService.findActive(student));
         model.addAttribute("suggestions", studyMatchSuggestionRepository
                 .findByRequesterIdOrSuggestedStudentIdOrderByCreatedAtDesc(student.getId(), student.getId()));
-        model.addAttribute("sessions", studySessionRepository
-                .findByStudentAIdOrStudentBIdOrderByScheduledForDesc(student.getId(), student.getId()));
+        List<StudySession> sessions = studySessionRepository
+                .findByStudentAIdOrStudentBIdOrderByScheduledForDesc(student.getId(), student.getId());
+
+        Map<Long, String> calendarStatuses = new HashMap<>();
+        Map<Long, String> calendarErrors = new HashMap<>();
+        Map<Long, String> calendarLinks = new HashMap<>();
+
+        for (StudySession session : sessions) {
+            externalIntegrationRepository.findBySessionId(session.getId()).ifPresent(integration -> {
+                calendarStatuses.put(session.getId(), integration.getIntegrationStatus());
+
+                if (integration.getLastError() != null && !integration.getLastError().isBlank()) {
+                    calendarErrors.put(session.getId(), integration.getLastError());
+                }
+
+                if (integration.getCalendarHtmlLink() != null && !integration.getCalendarHtmlLink().isBlank()) {
+                    calendarLinks.put(session.getId(), integration.getCalendarHtmlLink());
+                }
+            });
+        }
+
+        model.addAttribute("sessions", sessions);
+        model.addAttribute("calendarStatuses", calendarStatuses);
+        model.addAttribute("calendarErrors", calendarErrors);
+        model.addAttribute("calendarLinks", calendarLinks);
+        model.addAttribute("googleCalendarEnabled", googleIntegrationProperties.isCalendarEnabled());
+        model.addAttribute("googleCalendarConnected", googleCalendarOAuthService.isConnected(student));
         model.addAttribute("courses", courses);
         model.addAttribute("placeModes", CollaborationPlaceMode.values());
         model.addAttribute("days", DayOfWeek.values());
         model.addAttribute("currentUserId", student.getId());
+        model.addAttribute("googleCalendarEnabled", googleIntegrationProperties.isCalendarEnabled());
+        model.addAttribute("googleCalendarConnected", googleCalendarOAuthService.isConnected(student));
+
+        System.out.println("GOOGLE CALENDAR ENABLED = " + googleIntegrationProperties.isCalendarEnabled());
 
         return "student/collaboration/index";
     }
@@ -201,6 +243,21 @@ public class StudentCollaborationController {
         try {
             studySessionService.markSessionDone(student, id);
             redirectAttributes.addFlashAttribute("success", "Session marquée comme terminée.");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/student/collaboration#sessions";
+    }
+
+    @PostMapping("/google/sync")
+    public String syncGoogleCalendar(Authentication authentication,
+            RedirectAttributes redirectAttributes) {
+        User student = currentUser(authentication);
+
+        try {
+            googleCalendarEventService.createMissingCalendarEventsForStudent(student);
+            redirectAttributes.addFlashAttribute("success", "Synchronisation Google Calendar relancée.");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
