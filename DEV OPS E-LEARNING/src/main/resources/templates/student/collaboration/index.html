@@ -229,6 +229,7 @@
         <a class="btn btn-light" href="#suggestions">Suggestions</a>
         <a class="btn btn-light" href="#sessions">Sessions</a>
         <a class="btn btn-light" href="#google-calendar">Google Calendar</a>
+        <a class="btn btn-light" href="#google-maps">Google Maps</a>
     </div>
 
     <div th:if="${success}" class="success" th:text="${success}"></div>
@@ -272,6 +273,28 @@
     </form>
 </div>
     </div>
+    <div class="card" id="google-maps">
+    <h2>Google Maps / Places / Routes</h2>
+
+    <div th:if="${googleMapsEnabled != true}" class="empty">
+        Google Maps est désactivé pour le moment.
+        Active Places API + Routes API, ajoute une clé API Maps,
+        puis passe <strong>isms.google.maps-enabled=true</strong>.
+    </div>
+
+    <div th:if="${googleMapsEnabled == true}">
+        <p>
+            Google Maps est activé. Le système peut proposer un lieu d’étude
+            et estimer la distance / durée depuis le campus configuré.
+        </p>
+
+        <form th:action="@{/student/collaboration/maps/sync}" method="post">
+            <button class="btn btn-primary" type="submit">
+                Synchroniser les lieux Maps
+            </button>
+        </form>
+    </div>
+</div>
 
     <div class="grid">
 
@@ -588,6 +611,39 @@
                         Lieu
                     </span>
                 </p>
+                <p th:if="${googleMapsEnabled == true}">
+    <strong>Google Maps :</strong>
+    <span class="badge"
+          th:text="${mapsStatuses != null and mapsStatuses.containsKey(studySession.id) ? mapsStatuses.get(studySession.id) : 'NON_SYNCHRONISÉ'}">
+        NON_SYNCHRONISÉ
+    </span>
+</p>
+
+<p th:if="${mapsPlaces != null and mapsPlaces.containsKey(studySession.id)}">
+    <strong>Lieu proposé :</strong>
+    <span th:text="${mapsPlaces.get(studySession.id)}">Lieu</span>
+</p>
+
+<p th:if="${mapsAddresses != null and mapsAddresses.containsKey(studySession.id)}">
+    <strong>Adresse :</strong>
+    <span th:text="${mapsAddresses.get(studySession.id)}">Adresse</span>
+</p>
+
+<p th:if="${mapsDurations != null and mapsDurations.containsKey(studySession.id)}">
+    <strong>Trajet depuis le campus :</strong>
+    <span th:text="${mapsDurations.get(studySession.id) + ' min'}">0 min</span>
+</p>
+
+<p th:if="${mapsDistances != null and mapsDistances.containsKey(studySession.id)}">
+    <strong>Distance :</strong>
+    <span th:text="${mapsDistances.get(studySession.id) + ' m'}">0 m</span>
+</p>
+
+<p th:if="${mapsErrors != null and mapsErrors.containsKey(studySession.id)}"
+   class="error"
+   th:text="${mapsErrors.get(studySession.id)}">
+    Erreur Google Maps
+</p>
                 <p th:if="${googleCalendarEnabled == true}">
     <strong>Google Calendar :</strong>
 

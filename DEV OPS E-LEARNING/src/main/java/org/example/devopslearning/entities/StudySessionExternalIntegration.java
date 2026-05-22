@@ -59,6 +59,14 @@ public class StudySessionExternalIntegration {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+    @Column(name = "maps_status", nullable = false)
+    private String mapsStatus = "PENDING";
+
+    @Column(name = "maps_last_error", length = 2000)
+    private String mapsLastError;
+
+    @Column(name = "route_distance_meters")
+    private Integer routeDistanceMeters;
 
     @PrePersist
     public void prePersist() {

@@ -124,7 +124,7 @@ public class GoogleCalendarEventService {
                 .orElseGet(() -> {
                     StudySessionExternalIntegration integration = new StudySessionExternalIntegration();
                     integration.setSession(session);
-                    return integration;
+                    return externalIntegrationRepository.saveAndFlush(integration);
                 });
     }
 

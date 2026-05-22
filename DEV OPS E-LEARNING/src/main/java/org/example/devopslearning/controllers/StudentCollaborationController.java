@@ -23,6 +23,7 @@ import org.example.devopslearning.entities.StudySession;
 import org.example.devopslearning.repositories.StudySessionExternalIntegrationRepository;
 import org.example.devopslearning.services.GoogleCalendarEventService;
 import org.example.devopslearning.services.GoogleCalendarOAuthService;
+import org.example.devopslearning.services.GoogleMapsStudyLocationService;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -48,6 +49,7 @@ public class StudentCollaborationController {
     private final GoogleCalendarOAuthService googleCalendarOAuthService;
     private final GoogleCalendarEventService googleCalendarEventService;
     private final StudySessionExternalIntegrationRepository externalIntegrationRepository;
+    private final GoogleMapsStudyLocationService googleMapsStudyLocationService;
 
     @GetMapping
     public String index(Authentication authentication, Model model) {
@@ -65,6 +67,12 @@ public class StudentCollaborationController {
         Map<Long, String> calendarStatuses = new HashMap<>();
         Map<Long, String> calendarErrors = new HashMap<>();
         Map<Long, String> calendarLinks = new HashMap<>();
+        Map<Long, String> mapsStatuses = new HashMap<>();
+        Map<Long, String> mapsErrors = new HashMap<>();
+        Map<Long, String> mapsPlaces = new HashMap<>();
+        Map<Long, String> mapsAddresses = new HashMap<>();
+        Map<Long, Integer> mapsDurations = new HashMap<>();
+        Map<Long, Integer> mapsDistances = new HashMap<>();
 
         for (StudySession session : sessions) {
             externalIntegrationRepository.findBySessionId(session.getId()).ifPresent(integration -> {
@@ -77,13 +85,42 @@ public class StudentCollaborationController {
                 if (integration.getCalendarHtmlLink() != null && !integration.getCalendarHtmlLink().isBlank()) {
                     calendarLinks.put(session.getId(), integration.getCalendarHtmlLink());
                 }
+
+                mapsStatuses.put(session.getId(), integration.getMapsStatus());
+
+                if (integration.getMapsLastError() != null && !integration.getMapsLastError().isBlank()) {
+                    mapsErrors.put(session.getId(), integration.getMapsLastError());
+                }
+
+                if (integration.getSuggestedPlaceName() != null && !integration.getSuggestedPlaceName().isBlank()) {
+                    mapsPlaces.put(session.getId(), integration.getSuggestedPlaceName());
+                }
+
+                if (integration.getSuggestedPlaceAddress() != null
+                        && !integration.getSuggestedPlaceAddress().isBlank()) {
+                    mapsAddresses.put(session.getId(), integration.getSuggestedPlaceAddress());
+                }
+
+                if (integration.getRouteDurationMinutes() != null) {
+                    mapsDurations.put(session.getId(), integration.getRouteDurationMinutes());
+                }
+
+                if (integration.getRouteDistanceMeters() != null) {
+                    mapsDistances.put(session.getId(), integration.getRouteDistanceMeters());
+                }
             });
         }
-
         model.addAttribute("sessions", sessions);
         model.addAttribute("calendarStatuses", calendarStatuses);
         model.addAttribute("calendarErrors", calendarErrors);
         model.addAttribute("calendarLinks", calendarLinks);
+        model.addAttribute("mapsStatuses", mapsStatuses);
+        model.addAttribute("mapsErrors", mapsErrors);
+        model.addAttribute("mapsPlaces", mapsPlaces);
+        model.addAttribute("mapsAddresses", mapsAddresses);
+        model.addAttribute("mapsDurations", mapsDurations);
+        model.addAttribute("mapsDistances", mapsDistances);
+        model.addAttribute("googleMapsEnabled", googleIntegrationProperties.isMapsEnabled());
         model.addAttribute("googleCalendarEnabled", googleIntegrationProperties.isCalendarEnabled());
         model.addAttribute("googleCalendarConnected", googleCalendarOAuthService.isConnected(student));
         model.addAttribute("courses", courses);
@@ -263,5 +300,29 @@ public class StudentCollaborationController {
         }
 
         return "redirect:/student/collaboration#sessions";
+    }
+
+    @PostMapping("/maps/sync")
+    public String syncGoogleMaps(Authentication authentication,
+            RedirectAttributes redirectAttributes) {
+        User student = currentUser(authentication);
+
+        try {
+            List<StudySession> sessions = studySessionRepository
+                    .findByStudentAIdOrStudentBIdOrderByScheduledForDesc(student.getId(), student.getId());
+
+            int count = 0;
+
+            for (StudySession session : sessions) {
+                googleMapsStudyLocationService.enrichSessionLocation(session);
+                count++;
+            }
+
+            redirectAttributes.addFlashAttribute("success", count + " session(s) synchronisée(s) avec Google Maps.");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/student/collaboration#google-maps";
     }
 }
