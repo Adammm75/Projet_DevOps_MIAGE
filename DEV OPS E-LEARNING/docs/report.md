@@ -378,7 +378,7 @@ Un enseignant souhaitant donner un retour rapide.
 
 **Scénario :**  
 L’enseignant peut ajouter rapidement des commentaires courts sur un étudiant, visibles ensuite dans le tableau de suivi.
-### Feature 11 — Intelligent Study Matchmaking System — ISMS
+### Feature 11 — Intelligent Study Matchmaking System — ISMS (DEVOPS 2)
 
 L’**Intelligent Study Matchmaking System (ISMS)** est une fonctionnalité de collaboration intelligente entre étudiants. Son objectif est de proposer automatiquement des partenaires d’étude compatibles à partir des profils, des disponibilités, des cours suivis et des préférences de travail des étudiants.
 
