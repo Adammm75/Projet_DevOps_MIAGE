@@ -7,8 +7,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
-
-import java.util.List;
 import java.time.Instant;
 import org.springframework.data.repository.query.Param;
 

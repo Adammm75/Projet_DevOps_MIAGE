@@ -24,6 +24,7 @@ public class TeacherStudentsController {
     private final AssignmentRepository assignmentRepository;
     private final AssignmentSubmissionRepository submissionRepository;
     private final NotesCourRepository notesCourRepository;
+    private final ChapterProgressRepository chapterProgressRepository;
 
     // ========================================
     // LISTE GLOBALE DES ÉTUDIANTS
@@ -33,6 +34,7 @@ public class TeacherStudentsController {
     public String studentsList(Authentication auth,
                                @RequestParam(required = false) Long courseId,
                                @RequestParam(defaultValue = "") String search,
+                               @RequestParam(required = false) String difficulty,
                                Model model) {
 
         User teacher = userService.findByEmail(auth.getName());
@@ -76,9 +78,21 @@ public class TeacherStudentsController {
 
         // Construire les stats par étudiant
         Long targetCourseId = courseId;
-        List<StudentSummaryDTO> summaries = filteredStudents.stream()
+        List<StudentSummaryDTO> allSummaries = filteredStudents.stream()
                 .map(s -> buildSummary(s, targetCourseId, courses))
                 .collect(Collectors.toList());
+
+        // Compteurs globaux AVANT filtre difficulté (pour afficher les badges corrects)
+        long countDifficulty = allSummaries.stream().filter(s -> "EN_DIFFICULTE".equals(s.getDifficultyLevel())).count();
+        long countNormal     = allSummaries.stream().filter(s -> "NORMAL".equals(s.getDifficultyLevel())).count();
+        long countAvance     = allSummaries.stream().filter(s -> "AVANCE".equals(s.getDifficultyLevel())).count();
+
+        // Appliquer le filtre de difficulté APRÈS calcul des compteurs
+        List<StudentSummaryDTO> summaries = (difficulty != null && !difficulty.isBlank())
+                ? allSummaries.stream()
+                        .filter(s -> difficulty.equalsIgnoreCase(s.getDifficultyLevel()))
+                        .collect(Collectors.toList())
+                : allSummaries;
 
         model.addAttribute("teacher", teacher);
         model.addAttribute("courses", courses);
@@ -87,6 +101,10 @@ public class TeacherStudentsController {
         model.addAttribute("selectedCourseId", courseId);
         model.addAttribute("selectedCourse", selectedCourse);
         model.addAttribute("search", search);
+        model.addAttribute("difficulty", difficulty);
+        model.addAttribute("countDifficulty", countDifficulty);
+        model.addAttribute("countNormal", countNormal);
+        model.addAttribute("countAvance", countAvance);
 
         return "teacher/teacher-students";
     }
@@ -164,8 +182,22 @@ public class TeacherStudentsController {
         var avgGrade = notesCourRepository.calculateAverageByStudent(studentId);
         long gradedCount = submissionRepository.countGradedByStudentId(studentId);
 
+        // Niveau de maîtrise moyen sur les cours de l'enseignant
+        double totalMastery = 0;
+        int masteryCount = 0;
+        for (Cours course : relevantCourses) {
+            Double avg = chapterProgressRepository.avgMasteryByCourse(student, course.getId());
+            if (avg != null) { totalMastery += avg; masteryCount++; }
+        }
+        double avgMastery = masteryCount > 0 ? totalMastery / masteryCount : -1;
+        String difficultyLevel;
+        if (avgMastery < 0) difficultyLevel = "INCONNU";
+        else if (avgMastery < 0.4) difficultyLevel = "EN_DIFFICULTE";
+        else if (avgMastery < 0.75) difficultyLevel = "NORMAL";
+        else difficultyLevel = "AVANCE";
+
         return new StudentSummaryDTO(student, totalAssignments, submittedAssignments,
-                lateAssignments, gradedCount, avgGrade);
+                lateAssignments, gradedCount, avgGrade, difficultyLevel, avgMastery);
     }
 
     private CourseDetailDTO buildCourseDetail(User student, Cours course) {
@@ -199,15 +231,20 @@ public class TeacherStudentsController {
         private final long lateAssignments;
         private final long gradedAssignments;
         private final java.math.BigDecimal avgGrade;
+        private final String difficultyLevel;
+        private final double avgMastery;
 
         public StudentSummaryDTO(User student, long totalAssignments, long submittedAssignments,
-                                 long lateAssignments, long gradedAssignments, java.math.BigDecimal avgGrade) {
+                                 long lateAssignments, long gradedAssignments,
+                                 java.math.BigDecimal avgGrade, String difficultyLevel, double avgMastery) {
             this.student = student;
             this.totalAssignments = totalAssignments;
             this.submittedAssignments = submittedAssignments;
             this.lateAssignments = lateAssignments;
             this.gradedAssignments = gradedAssignments;
             this.avgGrade = avgGrade;
+            this.difficultyLevel = difficultyLevel;
+            this.avgMastery = avgMastery;
         }
 
         public User getStudent()                       { return student; }
@@ -217,10 +254,28 @@ public class TeacherStudentsController {
         public long getGradedAssignments()             { return gradedAssignments; }
         public java.math.BigDecimal getAvgGrade()      { return avgGrade; }
         public long getMissingAssignments()            { return totalAssignments - submittedAssignments; }
+        public String getDifficultyLevel()             { return difficultyLevel; }
+        public double getAvgMastery()                  { return avgMastery; }
         public String getStatus() {
             if (lateAssignments > 0) return "EN_RETARD";
             if (submittedAssignments == totalAssignments && totalAssignments > 0) return "A_JOUR";
             return "EN_COURS";
+        }
+        public String getDifficultyColorClass() {
+            return switch (difficultyLevel) {
+                case "EN_DIFFICULTE" -> "danger";
+                case "AVANCE" -> "success";
+                case "NORMAL" -> "primary";
+                default -> "secondary";
+            };
+        }
+        public String getDifficultyLabel() {
+            return switch (difficultyLevel) {
+                case "EN_DIFFICULTE" -> "En difficulté";
+                case "AVANCE" -> "Avancé";
+                case "NORMAL" -> "Normal";
+                default -> "Non évalué";
+            };
         }
     }
 

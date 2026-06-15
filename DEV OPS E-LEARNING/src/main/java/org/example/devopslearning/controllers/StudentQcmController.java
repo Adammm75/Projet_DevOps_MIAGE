@@ -26,6 +26,7 @@ public class StudentQcmController {
     private final StudentQcmService studentQcmService;
     private final QcmService qcmService;
     private final UserService userService;
+    private final org.example.devopslearning.repositories.FailedNotionRepository failedNotionRepository;
 
     // ========================================
     // LISTE DES QCM
@@ -134,11 +135,6 @@ public class StudentQcmController {
             Qcm qcm = tentative.getQcm();
             List<QcmQuestion> questions = qcmService.getQuestionsByQcm(qcm.getId());
 
-            // Charger les options pour chaque question
-            for (QcmQuestion question : questions) {
-                question.setOptions(qcmService.getOptionsByQuestion(question.getId()));
-            }
-
             model.addAttribute("tentative", tentative);
             model.addAttribute("qcm", qcm);
             model.addAttribute("questions", questions);
@@ -231,10 +227,13 @@ public class StudentQcmController {
 
             Qcm qcm = tentative.getQcm();
             List<QcmRepons> reponses = studentQcmService.getResponses(attemptId);
+            List<org.example.devopslearning.entities.FailedNotion> failedNotions =
+                    failedNotionRepository.findByTentativeId(attemptId);
 
             model.addAttribute("tentative", tentative);
             model.addAttribute("qcm", qcm);
             model.addAttribute("reponses", reponses);
+            model.addAttribute("failedNotions", failedNotions);
 
             return "qcm/student-qcm-result";
 

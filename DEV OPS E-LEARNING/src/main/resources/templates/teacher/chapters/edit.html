@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<!-- HEADER -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a th:href="@{/teacher/courses}">Mes cours</a></li>
+                <li class="breadcrumb-item">
+                    <a th:href="@{/teacher/courses/{id}/chapters(id=${course.id})}" th:text="${course.title}">Cours</a>
+                </li>
+                <li class="breadcrumb-item active">Modifier chapitre</li>
+            </ol>
+        </nav>
+        <h2 class="mb-0"><i class="bi bi-pencil me-2"></i>Modifier le chapitre</h2>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0" th:text="${chapter.title}">Titre</h5>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/teacher/courses/{cid}/chapters/{id}/edit(cid=${course.id}, id=${chapter.id})}"
+                      method="post">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Titre <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control"
+                                   th:value="${chapter.title}" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Description</label>
+                            <textarea name="description" class="form-control" rows="3"
+                                      th:text="${chapter.description}"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Coefficient p&eacute;dagogique</label>
+                            <input type="range" name="coefficient" class="form-range"
+                                   min="0" max="1" step="0.05"
+                                   th:value="${chapter.coefficient}"
+                                   id="coeffSlider"
+                                   oninput="document.getElementById('coeffVal').textContent = parseFloat(this.value).toFixed(2)">
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span>0 (faible)</span>
+                                <span class="fw-bold" id="coeffVal" th:text="${#numbers.formatDecimal(chapter.coefficient, 1, 2)}">0.50</span>
+                                <span>1 (important)</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Dur&eacute;e estim&eacute;e (minutes)</label>
+                            <input type="number" name="estimatedDurationMinutes" class="form-control"
+                                   min="10" max="480" th:value="${chapter.estimatedDurationMinutes}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Notions cl&eacute;s</label>
+                            <textarea name="notionsCles" class="form-control" rows="3"
+                                      th:text="${chapter.notionsCles}"
+                                      placeholder="Ex: Container, Image, Dockerfile..."></textarea>
+                            <div class="form-text">S&eacute;parez les notions par des virgules. Elles servent au moteur de r&eacute;vision.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Enregistrer
+                        </button>
+                        <a th:href="@{/teacher/courses/{id}/chapters(id=${course.id})}"
+                           class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

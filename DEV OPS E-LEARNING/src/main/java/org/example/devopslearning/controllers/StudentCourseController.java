@@ -10,9 +10,13 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.example.devopslearning.repositories.AssignmentSubmissionRepository;
+import org.example.devopslearning.services.ChapterProgressService;
+import org.example.devopslearning.services.ChapterService;
+import org.springframework.http.ResponseEntity;
 
 @Controller
 @RequestMapping("/student/courses")
@@ -26,6 +30,8 @@ public class StudentCourseController {
     private final ResourceConsultationService consultationService;
     private final CourseCompletionService completionService;
     private final AssignmentSubmissionRepository submissionRepository;
+    private final ChapterProgressService chapterProgressService;
+    private final ChapterService chapterService;
 
     // ========================================
     // LISTE DES COURS
@@ -190,6 +196,67 @@ public class StudentCourseController {
             ra.addFlashAttribute("error", "Erreur : " + e.getMessage());
             return "redirect:/student/courses/" + courseId;
         }
+    }
+
+    // ========================================
+    // CHAPITRES — vue étudiant
+    // ========================================
+
+    @GetMapping("/{courseId}/chapters")
+    public String chapters(@PathVariable Long courseId,
+                           Authentication auth,
+                           Model model,
+                           RedirectAttributes ra) {
+        try {
+            User student = userService.findByEmail(auth.getName());
+            if (!courseAccessService.canAccessCourse(student.getId(), courseId)) {
+                ra.addFlashAttribute("error", "Vous n'avez pas accès à ce cours");
+                return "redirect:/student/courses";
+            }
+            Cours course = courseAccessService.getCourseDetails(courseId);
+            List<ChapterProgressService.ChapterRow> rows =
+                    chapterProgressService.getChapterRowsForCourse(student, courseId);
+            long completed = rows.stream().filter(ChapterProgressService.ChapterRow::isCompleted).count();
+            int progress = rows.isEmpty() ? 0 : (int) (completed * 100 / rows.size());
+            model.addAttribute("course", course);
+            model.addAttribute("chapterRows", rows);
+            model.addAttribute("completedCount", completed);
+            model.addAttribute("totalCount", rows.size());
+            model.addAttribute("progressPercent", progress);
+            return "courses/student-course-chapters";
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "Erreur : " + e.getMessage());
+            return "redirect:/student/courses";
+        }
+    }
+
+    @PostMapping("/{courseId}/chapters/{chapterId}/open")
+    @ResponseBody
+    public ResponseEntity<?> openChapter(@PathVariable Long courseId,
+                                         @PathVariable Long chapterId,
+                                         Authentication auth) {
+        try {
+            User student = userService.findByEmail(auth.getName());
+            if (!courseAccessService.canAccessCourse(student.getId(), courseId)) {
+                return ResponseEntity.status(403).body(Map.of("error", "Acces non autorise"));
+            }
+            org.example.devopslearning.entities.Chapter chapter = chapterService.findById(chapterId);
+            chapterProgressService.markAccessed(student, chapter);
+            return ResponseEntity.ok(Map.of("success", true));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{courseId}/chapters/{chapterId}/complete")
+    public String completeChapter(@PathVariable Long courseId,
+                                  @PathVariable Long chapterId,
+                                  Authentication auth,
+                                  RedirectAttributes ra) {
+        User student = userService.findByEmail(auth.getName());
+        chapterProgressService.markCompleted(student, chapterId);
+        ra.addFlashAttribute("success", "Chapitre marqué comme terminé !");
+        return "redirect:/student/courses/" + courseId + "/chapters";
     }
 
     // ========================================

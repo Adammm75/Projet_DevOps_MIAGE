@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a th:href="@{/teacher/qcm}">Mes QCM</a></li>
+        <li class="breadcrumb-item active" th:text="${qcm.titre}">Résultats</li>
+    </ol>
+</nav>
+
+<!-- HEADER -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2 class="mb-0"><i class="bi bi-graph-up me-2"></i>Résultats</h2>
+        <p class="text-muted mb-0">
+            <span class="badge bg-secondary me-1" th:text="${qcm.cours?.code}">COURS</span>
+            <span th:text="${qcm.titre}">Titre QCM</span>
+        </p>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <a th:href="@{/teacher/qcm/{id}/edit(id=${qcm.id})}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil me-1"></i>Modifier
+        </a>
+        <a th:href="@{/teacher/qcm}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Retour
+        </a>
+    </div>
+</div>
+
+<!-- STATISTIQUES -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center border-primary">
+            <div class="card-body">
+                <i class="bi bi-list-ol fs-2 text-primary"></i>
+                <h6 class="mt-2 mb-0">Questions</h6>
+                <h4 class="text-primary mb-0" th:text="${stats['nbQuestions']}">0</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-info">
+            <div class="card-body">
+                <i class="bi bi-trophy fs-2 text-info"></i>
+                <h6 class="mt-2 mb-0">Score max</h6>
+                <h4 class="text-info mb-0" th:text="${stats['scoreMax']}">0</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-success">
+            <div class="card-body">
+                <i class="bi bi-people fs-2 text-success"></i>
+                <h6 class="mt-2 mb-0">Tentatives</h6>
+                <h4 class="text-success mb-0" th:text="${stats['nbTentatives']}">0</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-warning">
+            <div class="card-body">
+                <i class="bi bi-bar-chart fs-2 text-warning"></i>
+                <h6 class="mt-2 mb-0">Score moyen</h6>
+                <h4 class="text-warning mb-0"
+                    th:if="${stats['scoreMoyen'] != null}"
+                    th:text="${#numbers.formatDecimal(stats['scoreMoyen'], 1, 2)}">0.00</h4>
+                <h4 class="text-muted mb-0" th:if="${stats['scoreMoyen'] == null}">--</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INFOS DU QCM -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Paramètres du QCM</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <small class="text-muted d-block">Statut</small>
+                <span class="badge"
+                      th:classappend="${qcm.publie} ? 'bg-success' : 'bg-warning text-dark'"
+                      th:text="${qcm.publie} ? 'Publié' : 'Brouillon'">Statut</span>
+            </div>
+            <div class="col-md-4">
+                <small class="text-muted d-block">Limite de temps</small>
+                <span th:if="${qcm.limiteTempsMinutes != null}" th:text="${qcm.limiteTempsMinutes + ' min'}">--</span>
+                <span th:if="${qcm.limiteTempsMinutes == null}" class="text-muted">Illimité</span>
+            </div>
+            <div class="col-md-4">
+                <small class="text-muted d-block">Tentatives max</small>
+                <span th:if="${qcm.tentativesMax != null}" th:text="${qcm.tentativesMax}">--</span>
+                <span th:if="${qcm.tentativesMax == null}" class="text-muted">Illimitées</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AUCUNE TENTATIVE -->
+<div th:if="${stats['nbTentatives'] == 0}" class="text-center py-5">
+    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+    <p class="text-muted mt-3">Aucun étudiant n'a encore passé ce QCM</p>
+    <div th:if="${!qcm.publie}" class="alert alert-warning d-inline-block mt-2">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Ce QCM est en brouillon — publiez-le pour le rendre accessible aux étudiants.
+    </div>
+    <div th:if="${qcm.publie}" class="alert alert-info d-inline-block mt-2">
+        <i class="bi bi-info-circle me-1"></i>
+        Le QCM est publié. Les résultats apparaîtront ici dès qu'un étudiant le passera.
+    </div>
+</div>
+
+</body>
+</html>

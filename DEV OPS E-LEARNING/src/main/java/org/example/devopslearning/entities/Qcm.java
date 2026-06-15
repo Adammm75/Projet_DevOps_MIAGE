@@ -64,6 +64,11 @@ public class Qcm {
     @Column(name = "created_at", nullable = false)
     private Instant dateCreation;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chapter_id")
+    @JsonIgnoreProperties({"course", "notionsCles", "createdAt", "updatedAt", "coefficient", "estimatedDurationMinutes"})
+    private Chapter chapter;
+
     @OneToMany(mappedBy = "qcm", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     @JsonIgnoreProperties("qcm")

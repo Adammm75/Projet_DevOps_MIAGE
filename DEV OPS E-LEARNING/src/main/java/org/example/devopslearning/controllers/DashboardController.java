@@ -19,8 +19,9 @@ public class DashboardController {
     private final UserService              userService;
     private final CoursService             coursService;
     private final StudentDashboardService  studentDashboardService;
+    private final TeacherDashboardService  teacherDashboardService;
     private final MessagingService         messagingService;
-    private final TeacherReminderService   reminderService; // ✅ AJOUTÉ
+    private final TeacherReminderService   reminderService;
 
     @GetMapping("/dashboard")
     public String dashboard(Authentication auth, Model model) {
@@ -39,7 +40,7 @@ public class DashboardController {
             model.addAttribute("courses", coursService.getCoursesByTeacher(current));
             addUnreadMessagesToModel(model, current);
 
-            // ✅ Rappels automatiques
+            // Rappels automatiques
             List<TeacherReminderService.ReminderDTO> reminders =
                     reminderService.getRemindersForTeacher(current);
             long criticalCount = reminders.stream()
@@ -49,6 +50,10 @@ public class DashboardController {
             model.addAttribute("reminders", reminders);
             model.addAttribute("reminderCount", reminders.size());
             model.addAttribute("criticalCount", criticalCount);
+
+            // Analytics chapitres, étudiants en difficulté, devoirs en attente
+            Map<String, Object> teacherStats = teacherDashboardService.getStats(current.getId());
+            model.addAllAttributes(teacherStats);
 
             return "dashboard/teacher-dashboard";
         }

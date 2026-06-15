@@ -1,0 +1,837 @@
+================================================================================
+  FEATURE — ADAPTIVE WORKLOAD & REVISION ORCHESTRATOR (AWRO)
+  Plateforme ISMS — DevOps E-Learning (Spring Boot 3.5.7 / Java 21)
+  Version : 1.0 — Rédigé le 15 juin 2026
+================================================================================
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. RÉSUMÉ EXÉCUTIF
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+L'Adaptive Workload & Revision Orchestrator (AWRO) est le moteur d'intelligence
+pédagogique de la plateforme ISMS. Il génère automatiquement un plan de travail
+personnalisé pour chaque étudiant en combinant :
+
+  • Un algorithme de répétition espacée (SM-2) qui adapte la fréquence des
+    révisions à la maîtrise individuelle de chaque chapitre.
+  • Une formule de score de priorité multicritère (urgence, difficulté, oubli,
+    coefficient pédagogique) inspirée de la courbe d'oubli d'Ebbinghaus.
+  • Un moteur de génération de sessions planifiant automatiquement jusqu'à
+    5 sessions de travail (WORK/REVISION/MICRO) pour les chapitres les plus
+    critiques.
+  • Une intégration Google Calendar (OAuth 2.0) pour synchroniser les sessions
+    dans l'agenda de l'étudiant.
+  • Une intégration Google Maps/Places pour suggérer des lieux d'étude adaptés
+    au mode de collaboration choisi.
+  • Un système de notifications en temps réel (révision planifiée, session
+    urgente, session replanifiée).
+
+L'ensemble est consultable via une vue FullCalendar interactive
+(GET /student/planning) accessible uniquement aux étudiants authentifiés.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. USER STORIES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+US-01  GÉNÉRATION AUTOMATIQUE DU PLANNING
+  En tant qu'étudiant, je veux que la plateforme génère automatiquement mon
+  plan de révision pour les prochains jours, afin de ne pas avoir à décider
+  moi-même par où commencer.
+
+US-02  PRIORISATION ADAPTATIVE
+  En tant qu'étudiant, je veux que les chapitres les plus urgents (oubliés,
+  difficiles ou à fort coefficient) apparaissent en tête de mon planning, afin
+  d'optimiser mon temps de travail.
+
+US-03  RÉPÉTITION ESPACÉE AUTOMATIQUE
+  En tant qu'étudiant, lorsque je marque une session comme terminée, je veux
+  qu'une prochaine révision soit automatiquement planifiée à la bonne date
+  (selon l'algorithme SM-2), afin d'ancrer durablement mes connaissances.
+
+US-04  RÉVISION URGENTE APRÈS ÉCHEC AU QCM
+  En tant qu'étudiant ayant obtenu un score inférieur à 50 % à un QCM, je veux
+  qu'une session de révision solo soit automatiquement ajoutée à mon planning
+  dans les 2 heures, afin de corriger immédiatement mes lacunes.
+
+US-05  GESTION DES SESSIONS MANQUÉES
+  En tant qu'étudiant, si je n'ai pas pu honorer une session, je veux pouvoir
+  la marquer comme manquée, afin qu'elle soit automatiquement replanifiée 3
+  jours plus tard sans perdre mes progrès.
+
+US-06  VISUALISATION CALENDAIRE
+  En tant qu'étudiant, je veux consulter mon planning sous forme de calendrier
+  interactif (FullCalendar), avec les sessions colorisées selon leur type
+  (WORK/REVISION/MICRO) et les deadlines des devoirs, afin d'avoir une vue
+  globale de ma charge de travail.
+
+US-07  SYNCHRONISATION GOOGLE CALENDAR
+  En tant qu'étudiant ayant connecté son compte Google, je veux que mes sessions
+  d'étude soient automatiquement créées comme événements dans mon Google
+  Calendar (avec rappel popup), afin de recevoir des notifications sur tous mes
+  appareils.
+
+US-08  SUGGESTION DE LIEUX D'ÉTUDE
+  En tant qu'étudiant souhaitant travailler en présentiel, je veux que la
+  plateforme me suggère automatiquement un lieu adapté à mon mode de
+  collaboration (café, bibliothèque, coworking) près du campus, avec le temps
+  de trajet à pied, afin de faciliter l'organisation logistique.
+
+US-09  PILOTAGE DES COEFFICIENTS (ENSEIGNANT)
+  En tant qu'enseignant, je veux pouvoir attribuer un coefficient pédagogique
+  à chaque chapitre, afin d'influencer sa priorité dans le planning
+  automatique de mes étudiants.
+
+US-10  ENREGISTREMENT DES NOTIONS RATÉES
+  En tant qu'étudiant, je veux que les questions auxquelles j'ai répondu
+  incorrectement lors d'un QCM soient sauvegardées comme "notions ratées",
+  afin qu'elles puissent être reprises dans les sessions de révision futures.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. CONTEXTE MÉTIER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Les étudiants MIAGE jonglent avec un grand nombre de cours et de chapitres.
+Sans aide à la priorisation, ils ont tendance à :
+  – réviser les matières qu'ils maîtrisent déjà (biais de confort),
+  – oublier les chapitres non révisés depuis trop longtemps (oubli naturel),
+  – se concentrer sur les matières récentes au détriment des matières à fort
+    coefficient.
+
+L'AWRO résout ces trois problèmes en calculant objectivement la priorité de
+chaque chapitre pour chaque étudiant et en générant un plan d'action concret,
+synchronisé avec son agenda numérique.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. ARCHITECTURE TECHNIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Stack :  Spring Boot 3.5.7 · Java 21 · MySQL 8.0 · Thymeleaf · FullCalendar 6
+         Google Calendar API v3 · Google Places API (New) · Google Routes API v2
+
+4.1  Vue d'ensemble des composants
+─────────────────────────────────────────────────────────────────────────────
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │                    COUCHE CONTRÔLEUR (HTTP)                           │
+  │                                                                       │
+  │  StudentPlanningController     /student/planning                      │
+  │    GET  /                      → page FullCalendar                    │
+  │    GET  /events                → JSON événements (sessions+deadlines)  │
+  │    POST /generate              → génération automatique (N=5)          │
+  │    POST /{id}/mark-done        → fin de session + SM-2                 │
+  │    POST /{id}/mark-missed      → replanification J+3                   │
+  │    POST /{id}/reschedule       → replanification manuelle              │
+  │                                                                       │
+  │  TeacherChapterController      /teacher/chapters                      │
+  │    PATCH /{id}/coefficient     → mise à jour du coefficient            │
+  └───────────────────────────────────────────────────────────────────────┘
+              │                              │
+              ▼                              ▼
+  ┌───────────────────────┐    ┌─────────────────────────────────────────┐
+  │  SessionGeneratorService│    │  SpacedRepetitionService               │
+  │  • computePriorities()  │    │  • scheduleNextRevision()  [SM-2]      │
+  │  • generateSessions()   │───▶│  • computeRetention()      [Ebbinghaus]│
+  └───────────────────────┘    │  • shouldReviseNow()       [seuil SM-2] │
+              │                └─────────────────────────────────────────┘
+              │
+              ▼
+  ┌─────────────────────────┐
+  │  PriorityScoreService   │
+  │  • compute()            │
+  │    0.35 × urgence       │
+  │  + 0.25 × difficulté    │
+  │  + 0.20 × oubli         │
+  │  + 0.20 × coefficient   │
+  └─────────────────────────┘
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │                    COUCHE INTÉGRATION EXTERNE                         │
+  │                                                                       │
+  │  GoogleCalendarOAuthService    → refresh automatique du token OAuth   │
+  │  GoogleCalendarEventService    → création d'événements Calendar       │
+  │  GoogleMapsStudyLocationService→ Places API + Routes API (trajet)     │
+  └───────────────────────────────────────────────────────────────────────┘
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │                    COUCHE DÉCLENCHEUR RÉACTIF                         │
+  │                                                                       │
+  │  StudentQcmService.finishAttempt()                                    │
+  │    → si score < 50% : crée session MICRO solo dans 2h                 │
+  │    → sauvegarde les FailedNotions pour chaque réponse incorrecte      │
+  │    → met à jour masteryLevel dans ChapterProgress                     │
+  └───────────────────────────────────────────────────────────────────────┘
+
+4.2  Fichiers source (chemins complets)
+─────────────────────────────────────────────────────────────────────────────
+
+  CONTRÔLEURS
+  ┌─ src/main/java/org/example/devopslearning/controllers/
+  │  ├── StudentPlanningController.java
+  │  └── TeacherChapterController.java
+
+  SERVICES MÉTIER
+  ┌─ src/main/java/org/example/devopslearning/services/
+  │  ├── SessionGeneratorService.java         moteur de génération
+  │  ├── PriorityScoreService.java            formule multicritère
+  │  ├── SpacedRepetitionService.java         SM-2 + Ebbinghaus
+  │  ├── StudentQcmService.java               déclencheur QCM
+  │  ├── ChapterProgressService.java          mise à jour maîtrise
+  │  ├── GoogleCalendarEventService.java      événements Calendar
+  │  ├── GoogleCalendarOAuthService.java      OAuth 2.0 token refresh
+  │  └── GoogleMapsStudyLocationService.java  Places + Routes
+
+  ENTITÉS JPA
+  ┌─ src/main/java/org/example/devopslearning/entities/
+  │  ├── StudySession.java
+  │  ├── ChapterProgress.java
+  │  ├── Chapter.java
+  │  ├── RevisionHistory.java
+  │  ├── FailedNotion.java
+  │  ├── StudySessionExternalIntegration.java
+  │  ├── GoogleCalendarConnection.java
+  │  └── Notification.java
+
+  VUES THYMELEAF
+  └─ src/main/resources/templates/
+     └── student/planning.html               calendrier FullCalendar
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. ALGORITHMES IMPLÉMENTÉS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+5.1  Formule PriorityScore (PriorityScoreService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  priorityScore = 0.35 × urgence
+               + 0.25 × difficulté
+               + 0.20 × oubli
+               + 0.20 × coefficient_pédagogique
+
+  ► urgence
+    Mesure le temps écoulé depuis la dernière révision (RevisionHistory).
+    Si jamais révisé → 1.0 (urgence maximale).
+    ≤1j → 0.1   ≤3j → 0.3   ≤7j → 0.6   ≤14j → 0.8   >14j → 1.0
+
+  ► difficulté
+    difficulté = 1.0 − masteryLevel
+    masteryLevel est calculé à partir des scores aux QCM liés au chapitre
+    (ChapterProgressService.updateMastery). Jamais étudié → 1.0.
+
+  ► oubli  (courbe d'Ebbinghaus)
+    oubli = 1.0 − retention
+    retention = e^(−t / S)   (SpacedRepetitionService.computeRetention)
+    S = 2.0 + 28.0 × scoreObtenu    [stabilité, ∈ [2, 30] jours]
+    scoreObtenu = score de la dernière révision enregistrée
+    Si jamais révisé → oubli = 1.0.
+
+  ► coefficient
+    Poids pédagogique du chapitre, réglable par l'enseignant.
+    Chapter.coefficient ∈ [0.0, 1.0] — défaut : 0.5.
+
+  Ordre de génération : chapitres triés par priorityScore décroissant.
+  Source : SessionGeneratorService.computePriorities()
+
+5.2  Algorithme SM-2 (SpacedRepetitionService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  Déclenché automatiquement à chaque mark-done (POST /{id}/mark-done).
+
+  Entrée : masteryLevel ∈ [0.0, 1.0]  →  qualité q ∈ [1, 5]
+    ≥0.9 → q=5   ≥0.7 → q=4   ≥0.5 → q=3   ≥0.3 → q=2   <0.3 → q=1
+
+  Mise à jour de l'état SM-2 (ChapterProgress) :
+
+    SI q < 3 :
+      n        ← 0
+      interval ← 1 (jour)
+    SINON :
+      SI n=0 : interval ← 1
+      SI n=1 : interval ← 6
+      SINON  : interval ← round(interval × EF)
+      n ← n + 1
+    FIN SI
+    EF ← EF + (0.1 − (5−q) × (0.08 + (5−q) × 0.02))
+    EF ← max(1.3, EF)
+
+  Champs persistés dans chapter_progress :
+    sm2_repetitions      INT NOT NULL DEFAULT 0
+    sm2_interval_days    INT NOT NULL DEFAULT 1
+    sm2_easiness_factor  DOUBLE NOT NULL DEFAULT 2.5
+
+  Après mise à jour : création automatique d'une StudySession de type
+  REVISION planifiée à J + interval_days.
+
+5.3  Décision shouldReviseNow (SpacedRepetitionService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  Retourne TRUE (révision recommandée) si :
+    a) Aucun ChapterProgress trouvé  (jamais étudié)
+    b) Status = NOT_STARTED
+    c) masteryLevel < 0.4  (maîtrise insuffisante)
+    d) lastAccessDate == null
+    e) Jours écoulés depuis lastAccessDate ≥ sm2_interval_days
+
+  Utilisé par SessionGeneratorService.computePriorities() pour annoter
+  chaque chapitre et orienter le type de session généré.
+
+5.4  Résolution du type de session (SessionGeneratorService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  priorityScore > 0.7  →  WORK      (90 min)  — travail en profondeur
+  priorityScore > 0.4  →  REVISION  (45 min)  — révision ciblée
+  sinon                →  MICRO     (20 min)  — rappel rapide
+
+  Créneau par défaut : J+1 à 18h00, puis J+1 par session suivante.
+  Nombre de sessions générées : max 5 (paramétrable).
+
+5.5  Déclencheur QCM (StudentQcmService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  À la fin de chaque tentative (finishAttempt) :
+
+  a) Calcul du score  : Σ points bonnes réponses / Σ points totaux
+  b) Mise à jour maîtrise : chapterProgressService.updateMastery(ratio)
+  c) Attribution de badge si score ≥ 50%
+  d) Enregistrement des FailedNotions (notions ratées) pour chaque
+     réponse incorrecte → table failed_notions
+  e) Si score < 50% :
+     → Création d'une StudySession MICRO solo planifiée dans 2h
+     → Notification "REVISION_URGENTE" envoyée à l'étudiant
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6. BASE DE DONNÉES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+6.1  Tables principales impliquées
+─────────────────────────────────────────────────────────────────────────────
+
+  study_sessions
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · student_a_id · student_b_id · course_id · chapter_id           │
+  │ type (MICRO/REVISION/WORK) · status (PLANNED/DONE/CANCELLED)        │
+  │ mode (FLASH_SESSION/PEER_REVISION/PEER_TUTORING/TARGETED_GROUP)     │
+  │ place_mode (REMOTE/ON_SITE) · scheduled_for · duration_minutes      │
+  │ priority_score · learning_objective · location                       │
+  │ is_solo_revision · missed · replanification_count                   │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  chapter_progress
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · student_id · chapter_id                                         │
+  │ status (NOT_STARTED/IN_PROGRESS/COMPLETED)                           │
+  │ first_access_date · last_access_date · total_time_spent_minutes     │
+  │ mastery_level (0.0–1.0)  · updated_at                               │
+  │ sm2_repetitions (INT DEFAULT 0)                                      │
+  │ sm2_interval_days (INT DEFAULT 1)                                    │
+  │ sm2_easiness_factor (DOUBLE DEFAULT 2.5)                             │
+  │ UNIQUE (student_id, chapter_id)                                      │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  chapters
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · course_id · title · description · ordre · content_url          │
+  │ coefficient (DOUBLE, ∈[0,1])                                         │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  revision_history
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · student_id · chapter_id · revision_date                        │
+  │ type (DEEP/MICRO/QUIZ/READING) · score_obtained (0.0–1.0)           │
+  │ duration_minutes · notes                                             │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  failed_notions
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · student_id · chapter_id · tentative_id                         │
+  │ notion (VARCHAR 200) · created_at                                    │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  study_session_external_integrations
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · session_id (FK) · integration_status                           │
+  │ calendar_enabled · calendar_event_created                            │
+  │ calendar_event_id · calendar_html_link · last_error                 │
+  │ maps_enabled · maps_status · maps_last_error                        │
+  │ suggested_place_name · suggested_place_address                       │
+  │ route_duration_minutes · route_distance_meters                       │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  google_calendar_connections
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · user_id (FK) · connected (BOOLEAN)                             │
+  │ access_token · refresh_token · token_expiry_time                    │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  notifications
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · user_id · type · title · content · is_read · created_at        │
+  │ Types : REVISION_PLANIFIEE · REVISION_URGENTE · SESSION_REPLANIFIEE │
+  └──────────────────────────────────────────────────────────────────────┘
+
+6.2  Contraintes notables
+─────────────────────────────────────────────────────────────────────────────
+
+  • chapter_progress est initialisé par Hibernate via ddl-auto=update.
+    Les colonnes SM-2 sont ajoutées automatiquement au démarrage de
+    l'application avec leurs valeurs DEFAULT.
+
+  • study_sessions.student_b_id est nullable (sessions solo : studentA
+    = null ou studentA=studentB pour les révisions individuelles).
+
+  • Une StudySessionExternalIntegration est créée de manière idempotente
+    (getOrCreate) à chaque appel Calendar/Maps, assurant la traçabilité
+    sans doublons.
+
+  • L'index composite idx_cp_student / idx_cp_chapter sur chapter_progress
+    garantit des performances optimales pour les calculs de priorité en
+    masse (N étudiants × M chapitres).
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+7. APIs EXTERNES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+7.1  Google Calendar API v3 (GoogleCalendarEventService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  Endpoint : POST https://www.googleapis.com/calendar/v3/calendars/primary/events
+
+  Authentification : OAuth 2.0 Bearer token
+  → Token refresh automatique via GoogleCalendarOAuthService.getValidAccessToken()
+  → Rafraîchissement proactif si token expiré (token_expiry_time)
+  → Scopes requis : https://www.googleapis.com/auth/calendar.events
+
+  Payload envoyé :
+    summary     : "Session d'étude — [Titre du cours]"
+    description : Cours, format, durée, participants, objectif pédagogique
+    location    : lieu suggéré par Google Maps (ou "À définir")
+    start/end   : ISO 8601 avec fuseau horaire système
+    attendees   : emails des deux participants (validés par regex)
+    reminders   : popup N minutes avant (configurable via application.yml)
+
+  Stratégie de résolution du propriétaire du calendrier :
+    1. studentA a un token connecté → utiliser son calendrier
+    2. sinon studentB  → utiliser son calendrier
+    3. aucun           → statut SKIPPED_NO_CONNECTED_USER
+
+  Idempotence : si calendar_event_created = true, aucun appel supplémentaire.
+
+  Statuts possibles dans study_session_external_integrations :
+    SUCCESS · ERROR · SKIPPED_CALENDAR_DISABLED · SKIPPED_NO_CONNECTED_USER
+
+7.2  Google Places API (New) (GoogleMapsStudyLocationService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  Endpoint : POST https://places.googleapis.com/v1/places:searchText
+
+  Headers requis :
+    X-Goog-Api-Key    : clé API Google Maps
+    X-Goog-FieldMask  : places.displayName,places.formattedAddress,places.location
+
+  Requête de recherche adaptée au mode de collaboration :
+    FLASH_SESSION    → "café calme pour étudier près de [campus]"
+    PEER_TUTORING    → "bibliothèque universitaire calme près de [campus]"
+    TARGETED_GROUP   → "espace de coworking étudiant près de [campus]"
+    autres           → "bibliothèque ou salle d'étude près de [campus]"
+
+  Adresse campus configurable via application.yml (google.default-campus-address).
+  Résultat : nom + adresse du premier lieu retourné, sauvegardé dans
+    study_session_external_integrations.suggested_place_name/address
+    et study_sessions.location.
+
+  Condition d'activation : session en présentiel (place_mode = ON_SITE)
+    et clé API valide configurée.
+
+7.3  Google Routes API v2 (GoogleMapsStudyLocationService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  Endpoint : POST https://routes.googleapis.com/directions/v2:computeRoutes
+
+  Headers requis :
+    X-Goog-Api-Key    : clé API Google Maps
+    X-Goog-FieldMask  : routes.duration,routes.distanceMeters
+
+  Calcul du trajet à pied depuis le campus vers le lieu suggéré :
+    origin      : defaultCampusAddress (application.yml)
+    destination : adresse du lieu trouvé par Places API
+    travelMode  : WALK
+
+  Résultat persisté dans study_session_external_integrations :
+    route_duration_minutes : durée en minutes (arrondi au supérieur)
+    route_distance_meters  : distance en mètres
+
+7.4  OAuth 2.0 — Connexion Google (GoogleCalendarOAuthService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  Flux standard Authorization Code Flow :
+    1. L'étudiant initie la connexion via le tableau de bord
+    2. Redirection vers https://accounts.google.com/o/oauth2/auth
+    3. Callback OAuth → échange du code contre access_token + refresh_token
+    4. Tokens sauvegardés chiffrés dans google_calendar_connections
+    5. Expiration détectée → appel automatique au token endpoint pour refresh
+
+  Données base (état actuel selon dump du 15/06/2026) :
+    4 entrées dans google_calendar_connections
+    Utilisateurs connectés : 20, 21 | Non connectés : 5, 10
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+8. SÉCURITÉ ET CONTRÔLE D'ACCÈS (RBAC)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ROLE_STUDENT
+    • Accès complet à /student/planning (lecture + actions)
+    • Accès à /student/qcm/** (passation de QCM → déclenche AWRO)
+    • Modification uniquement de ses propres sessions (vérification isParticipant)
+
+  ROLE_TEACHER
+    • Accès à /teacher/chapters → réglage des coefficients
+    • Pas d'accès au planning étudiant
+
+  ROLE_ADMIN
+    • Accès complet
+
+  Contrôle d'appartenance de session (StudentPlanningController.isParticipant) :
+    session.studentA.id == student.id  OR  session.studentB.id == student.id
+    → retourne HTTP 302 + message d'erreur si l'étudiant n'est pas participant
+
+  Jetons OAuth Google :
+    • Stockés en base (access_token / refresh_token)
+    • Refresh automatique avant chaque appel API si token expiré
+    • L'étudiant peut connecter / déconnecter son compte à tout moment
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+9. ENDPOINTS API — RÉFÉRENCE COMPLÈTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Méthode  URL                              Auth            Description
+  ───────────────────────────────────────────────────────────────────────────
+  GET      /student/planning                STUDENT         Page FullCalendar
+  GET      /student/planning/events         STUDENT         Événements JSON
+  POST     /student/planning/generate       STUDENT         Génération auto (N=5)
+  POST     /student/planning/{id}/mark-done STUDENT         Session terminée + SM-2
+  POST     /student/planning/{id}/mark-missed STUDENT       Session manquée + J+3
+  POST     /student/planning/{id}/reschedule STUDENT        Replanification manuelle
+  PATCH    /teacher/chapters/{id}/coefficient TEACHER       Réglage coefficient
+
+
+  GET /student/planning/events — Format de réponse JSON :
+  ┌───────────────────────────────────────────────────────────────────┐
+  │  [{                                                               │
+  │    "id": "s-42",                                                  │
+  │    "title": "SPRING_BOOT — Alice",                                │
+  │    "start": "2026-06-16T18:00:00",                                │
+  │    "end":   "2026-06-16T19:30:00",                                │
+  │    "backgroundColor": "#0d6efd",   // bleu = WORK                │
+  │    "extendedProps": {                                             │
+  │      "type": "session",                                           │
+  │      "status": "PLANNED",                                         │
+  │      "sessionType": "WORK",                                       │
+  │      "chapter": "Introduction à Spring Boot",                     │
+  │      "objective": "Etude : Introduction à Spring Boot",           │
+  │      "durationMinutes": 90,                                       │
+  │      "sessionDbId": 42                                            │
+  │    }                                                              │
+  │  }]                                                               │
+  └───────────────────────────────────────────────────────────────────┘
+
+  Codage couleur FullCalendar :
+    #0d6efd   bleu   → WORK (en cours planifié, défaut)
+    #fd7e14   orange → REVISION (planifiée)
+    #6f42c1   violet → MICRO (planifiée)
+    #198754   vert   → DONE (terminée)
+    #6c757d   gris   → CANCELLED (annulée)
+    #dc3545   rouge  → deadline dans ≤2 jours
+    #fd7e14   orange → deadline dans ≤7 jours
+    #198754   vert   → deadline future (> 7 jours)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+10. FLUX FONCTIONNELS DÉTAILLÉS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+10.1  Flux "Générer mon planning"
+─────────────────────────────────────────────────────────────────────────────
+
+  [Étudiant clique "Générer mon planning"]
+         │
+         ▼
+  StudentPlanningController.generateSessions()
+         │
+         ▼
+  SessionGeneratorService.generateSessions(student, maxSessions=5)
+         │
+         ├─▶  coursRepository.findCoursesForStudent(student.id)
+         │    ↳ récupère tous les cours auxquels l'étudiant est inscrit
+         │
+         ├─▶  Pour chaque cours → chapterRepository.findByCourseIdOrderByOrdreAsc()
+         │
+         ├─▶  Pour chaque chapitre :
+         │    ├─▶ PriorityScoreService.compute(student, chapter)
+         │    │     → urgence (RevisionHistory)
+         │    │     → difficulté (ChapterProgress.masteryLevel)
+         │    │     → oubli (SpacedRepetitionService.computeRetention)
+         │    │     → coefficient (Chapter.coefficient)
+         │    └─▶ SpacedRepetitionService.shouldReviseNow(student, chapter)
+         │
+         ├─▶  Tri décroissant par priorityScore
+         │
+         ├─▶  Pour les N=5 premiers chapitres :
+         │    ├─▶ resolveSessionType(score) → WORK / REVISION / MICRO
+         │    ├─▶ resolveDuration(type)     → 90 / 45 / 20 min
+         │    ├─▶ nextSlot : J+1 à 18h, puis +1j par session
+         │    └─▶ studySessionRepository.save(session)
+         │
+         ▼
+  [5 sessions créées, affichées dans FullCalendar]
+
+10.2  Flux "Marquer une session terminée"
+─────────────────────────────────────────────────────────────────────────────
+
+  [Étudiant clique "Terminé" sur une session]
+         │
+         ▼
+  POST /student/planning/{id}/mark-done
+         │
+         ├─▶ Vérification isParticipant(student, session)
+         ├─▶ session.status ← DONE · session.missed ← false
+         ├─▶ studySessionRepository.save(session)
+         │
+         ▼
+  SpacedRepetitionService.scheduleNextRevision(session, student)
+         │
+         ├─▶ chapterProgressRepository.findByStudentAndChapterId()
+         │     → récupère masteryLevel → calcule qualité q
+         ├─▶ applySm2(cp, q)
+         │     → met à jour sm2Repetitions, sm2Interval, sm2EasinessFactor
+         ├─▶ chapterProgressRepository.save(cp)
+         ├─▶ createNextSession(session, intervalDays)
+         │     → nouvelle StudySession REVISION planifiée à J+interval
+         └─▶ notify(student, intervalDays, chapterTitle)
+               → Notification "REVISION_PLANIFIEE" sauvegardée
+
+10.3  Flux "Session manquée"
+─────────────────────────────────────────────────────────────────────────────
+
+  [Étudiant clique "Session manquée"]
+         │
+         ▼
+  POST /student/planning/{id}/mark-missed
+         │
+         ├─▶ session.missed ← true
+         ├─▶ session.replanificationCount ← + 1
+         ├─▶ Création d'une copie de la session planifiée à J+3
+         └─▶ Notification "SESSION_REPLANIFIEE" sauvegardée
+
+10.4  Flux "QCM raté → révision urgente"
+─────────────────────────────────────────────────────────────────────────────
+
+  [Étudiant soumet sa réponse au QCM]
+         │
+         ▼
+  StudentQcmService.finishAttempt(attemptId)
+         │
+         ├─▶ Calcul du score (points obtenus / points totaux)
+         ├─▶ ChapterProgressService.updateMastery(etudiant, chapter.id, ratio)
+         ├─▶ Enregistrement FailedNotion pour chaque réponse incorrecte
+         ├─▶ Si score ≥ 50% → BadgeEngineService.awardPoints(QCM_SUCCESS)
+         │
+         └─▶ Si score < 50% :
+               ├─▶ StudySession MICRO solo scheduledFor = now() + 2h
+               └─▶ Notification "REVISION_URGENTE"
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+11. ÉTAT D'IMPLÉMENTATION — CRITÈRES D'ACCEPTATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Critère                                          État       Fichier(s)
+  ──────────────────────────────────────────────────────────────────────────────
+  Score de priorité multicritère (4 axes)          ✅ COMPLET  PriorityScoreService
+  Courbe d'Ebbinghaus (computeRetention)           ✅ COMPLET  SpacedRepetitionService
+  Algorithme SM-2 (applySm2 + scheduleNextRevision) ✅ COMPLET  SpacedRepetitionService
+  Seuil SM-2 (shouldReviseNow)                     ✅ COMPLET  SpacedRepetitionService
+  Génération automatique de sessions (N=5)          ✅ COMPLET  SessionGeneratorService
+  Typage WORK/REVISION/MICRO selon score            ✅ COMPLET  SessionGeneratorService
+  Vue planning FullCalendar (calendrier + couleurs) ✅ COMPLET  StudentPlanningController
+  Deadlines dans le calendrier                      ✅ COMPLET  StudentPlanningController
+  mark-done → SM-2 + notification                  ✅ COMPLET  StudentPlanningController
+  mark-missed → replanification J+3 + notif        ✅ COMPLET  StudentPlanningController
+  Reschedule manuel                                 ✅ COMPLET  StudentPlanningController
+  Révision urgente QCM < 50% (session + notif)     ✅ COMPLET  StudentQcmService
+  Enregistrement FailedNotions                     ✅ COMPLET  StudentQcmService
+  Mise à jour masteryLevel après QCM               ✅ COMPLET  StudentQcmService
+  Coefficient chapitre réglable (enseignant)        ✅ COMPLET  TeacherChapterController
+  Google Calendar OAuth 2.0 + refresh token         ✅ COMPLET  GoogleCalendarOAuthService
+  Création événement Google Calendar               ✅ COMPLET  GoogleCalendarEventService
+  Rappels popup configurables                       ✅ COMPLET  GoogleCalendarEventService
+  Google Places — lieu d'étude adapté              ✅ COMPLET  GoogleMapsStudyLocationService
+  Google Routes — trajet à pied depuis campus      ✅ COMPLET  GoogleMapsStudyLocationService
+  Persistance intégration (idempotent)             ✅ COMPLET  StudySessionExternalIntegration
+  RBAC étudiant/enseignant                         ✅ COMPLET  SecurityConfig
+  Contrôle d'appartenance de session               ✅ COMPLET  StudentPlanningController
+
+  ──────────────────────────────────────────────────────────────────────────────
+  Vérification disponibilité Google Calendar        ⚠️ PARTIEL  non implémenté
+  (freebusy API — créneaux libres)                             → appel direct à 18h fixe
+  ──────────────────────────────────────────────────────────────────────────────
+  Score de faisabilité explicite                    ⚠️ PARTIEL  indirect via
+  (durée_libre + compatibilité_trajet + format)                MatchingScoreService
+  ──────────────────────────────────────────────────────────────────────────────
+  Plafond journalier 6h + pause obligatoire         ❌ ABSENT   non implémenté
+  ──────────────────────────────────────────────────────────────────────────────
+  FailedNotions → boost priorityScore               ❌ ABSENT   entité présente,
+                                                               non câblée à PriorityScoreService
+  ──────────────────────────────────────────────────────────────────────────────
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+12. GAPS IDENTIFIÉS & AMÉLIORATIONS RECOMMANDÉES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+GAP 1 — Google Calendar Freebusy (créneaux libres)
+  Impact : moyen
+  Situation actuelle : les sessions sont planifiées par défaut à J+1 18h00
+    sans vérifier si l'étudiant est réellement libre.
+  Solution recommandée :
+    Appel à POST https://www.googleapis.com/calendar/v3/freeBusy avant la
+    création de chaque session pour identifier un créneau effectivement libre.
+    Fichier à créer/modifier : GoogleCalendarEventService.java
+    Méthode à ajouter : findFirstFreeSlot(User student, LocalDateTime from,
+      int durationMinutes)
+
+GAP 2 — Plafond journalier 6h + pauses obligatoires
+  Impact : moyen
+  Situation actuelle : il est possible de générer des sessions consécutives
+    dépassant 6h de travail par jour.
+  Solution recommandée :
+    Dans SessionGeneratorService.generateSessions() :
+    – Comptabiliser la durée cumulée par journée
+    – Si cumul_j + duration > 360 min → avancer au lendemain
+    – Insérer une pause de 15 min entre deux sessions longues (≥45 min)
+
+GAP 3 — Score de faisabilité explicite (FeasibilityScore)
+  Impact : faible (qualité algorithmique)
+  Situation actuelle : le trajet (route_duration_minutes) est calculé et
+    persisté mais non intégré dans le tri des sessions.
+  Solution recommandée :
+    Créer une classe FeasibilityScoreService :
+      feasibilityScore = 0.50 × dispoDuration
+                       + 0.30 × (1 − routeDurationMinutes/60)
+                       + 0.20 × formatAdéquation
+    Intégrer ce score comme troisième critère (après priorityScore) dans
+    SessionGeneratorService.
+
+GAP 4 — FailedNotions → boost priorityScore
+  Impact : faible (amélioration pédagogique)
+  Situation actuelle : les notions ratées sont enregistrées dans failed_notions
+    mais ne sont pas lues par PriorityScoreService.
+  Solution recommandée :
+    Dans PriorityScoreService.compute() :
+      long failedCount = failedNotionRepository.countByStudentAndChapterId(...)
+      boost = Math.min(0.2, failedCount * 0.05)  // max +0.20 pts
+      score += boost
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+13. CONFIGURATION APPLICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Extrait application.yml pertinent pour l'AWRO :
+
+    google:
+      client-id: ${GOOGLE_CLIENT_ID}
+      client-secret: ${GOOGLE_CLIENT_SECRET}
+      redirect-uri: ${GOOGLE_REDIRECT_URI}
+      maps-api-key: ${GOOGLE_MAPS_API_KEY}
+      calendar-enabled: true
+      maps-enabled: true
+      event-reminder-minutes: 30
+      default-campus-address: "Université Paris Dauphine, Place du Maréchal de Lattre de Tassigny, 75016 Paris"
+
+  Variables d'environnement requises :
+    GOOGLE_CLIENT_ID         → Client ID OAuth 2.0 (Google Cloud Console)
+    GOOGLE_CLIENT_SECRET     → Client Secret OAuth 2.0
+    GOOGLE_REDIRECT_URI      → URI de redirection OAuth (ex: http://localhost:8080/oauth2/callback/google)
+    GOOGLE_MAPS_API_KEY      → Clé API activée pour Places API + Routes API
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+14. DONNÉES DE TEST (SEED)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Fichier de données fictives : docs/seed_data.sql
+  Contenu pertinent pour l'AWRO :
+
+    • 30 utilisateurs étudiants (IDs 1–30) dont 25 inscrits à des cours
+    • 13 cours dont 5 cours principaux :
+        bda1      — Introduction aux Bases de Données
+        spring1   — Spring Boot & Microservices
+        droit1    — Droit du Numérique
+        eco1      — Économie Numérique
+        ml1       — Machine Learning & IA
+    • Chapitres avec coefficients paramétrés (0.3 à 1.0)
+    • 48 entrées chapter_progress avec statuts variés (NOT_STARTED/IN_PROGRESS/COMPLETED)
+    • revision_history et study_sessions pré-remplies pour simuler un historique réaliste
+    • 4 connexions Google Calendar (users 20, 21)
+    • 6 profils de collaboration
+    • failed_notions, exams, timetable_slots pour couvrir tous les scénarios
+
+  Note technique (script) :
+    La section chapter_progress utilise PREPARE/EXECUTE MySQL pour gérer
+    conditionnellement les colonnes SM-2 (qui peuvent être absentes si
+    Hibernate n'a pas encore tourné) :
+
+      SET @sm2_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'chapter_progress'
+        AND COLUMN_NAME = 'sm2_repetitions');
+      SET @sql_sm2 = IF(@sm2_exists > 0,
+        'ALTER TABLE chapter_progress
+           MODIFY sm2_repetitions INT NOT NULL DEFAULT 0, ...',
+        'SELECT 1 -- colonnes absentes, skip');
+      PREPARE stmt_sm2 FROM @sql_sm2;
+      EXECUTE stmt_sm2;
+      DEALLOCATE PREPARE stmt_sm2;
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+15. GLOSSAIRE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  SM-2           Algorithme de répétition espacée (SuperMemo 2) : ajuste
+                 l'intervalle de révision selon la qualité de la réponse.
+
+  Ebbinghaus     Modèle de la courbe d'oubli : R = e^(-t/S), où t = temps
+                 écoulé et S = stabilité mémoire (proportionnelle au score).
+
+  PriorityScore  Score composite [0, 1] déterminant l'ordre de génération
+                 des sessions. Pondère urgence, difficulté, oubli et
+                 coefficient pédagogique.
+
+  MasteryLevel   Niveau de maîtrise d'un chapitre par l'étudiant ∈ [0.0, 1.0].
+                 Mis à jour après chaque tentative de QCM.
+
+  SessionType    Enum : WORK (90 min), REVISION (45 min), MICRO (20 min).
+  SessionStatus  Enum : PLANNED, DONE, CANCELLED.
+
+  FailedNotion   Notion spécifique manquée lors d'un QCM. Stockée par
+                 question incorrecte, permet un ciblage futur précis.
+
+  FreeBusy       API Google Calendar permettant de connaître les créneaux
+                 occupés d'un utilisateur (non implémentée — GAP 1).
+
+  OAuth 2.0      Protocole d'autorisation utilisé pour la connexion Google
+                 (Calendar). Les tokens sont rafraîchis automatiquement.
+
+================================================================================
+  FIN DU DOCUMENT — ADAPTIVE WORKLOAD & REVISION ORCHESTRATOR
+  Projet DevOps MIAGE · Université Paris Dauphine
+================================================================================

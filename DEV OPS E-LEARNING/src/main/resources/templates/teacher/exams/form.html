@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<!-- HEADER -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a th:href="@{/teacher/exams}">Mes examens</a></li>
+                <li class="breadcrumb-item active"
+                    th:text="${exam != null ? 'Modifier' : 'Nouvel examen'}"></li>
+            </ol>
+        </nav>
+        <h2 class="mb-0">
+            <i class="bi bi-calendar-plus me-2"></i>
+            <span th:text="${exam != null ? 'Modifier l\'examen' : 'Créer un examen'}"></span>
+        </h2>
+    </div>
+</div>
+
+<!-- ALERTES -->
+<div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<!-- FORMULAIRE -->
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <form th:action="${exam != null ? '/teacher/exams/' + exam.id + '/edit' : '/teacher/exams'}"
+              method="post">
+
+            <!-- Titre -->
+            <div class="mb-3">
+                <label for="title" class="form-label fw-semibold">
+                    Titre de l'examen <span class="text-danger">*</span>
+                </label>
+                <input type="text" id="title" name="title" class="form-control"
+                       th:value="${exam?.title}" required maxlength="255"
+                       placeholder="Ex: Examen final — Chapitres 1 à 5">
+            </div>
+
+            <!-- Description -->
+            <div class="mb-3">
+                <label for="description" class="form-label fw-semibold">Description</label>
+                <textarea id="description" name="description" class="form-control" rows="3"
+                          placeholder="Instructions, sujets abordés..."
+                          th:text="${exam?.description}"></textarea>
+            </div>
+
+            <!-- Cours (lecture seule en édition) -->
+            <div class="mb-3">
+                <label class="form-label fw-semibold">
+                    Cours <span class="text-danger">*</span>
+                </label>
+
+                <!-- Mode création : select interactif -->
+                <div th:if="${exam == null}">
+                    <select id="courseId" name="courseId" class="form-select" required
+                            onchange="loadChapters(this.value)">
+                        <option value="">— Sélectionner un cours —</option>
+                        <option th:each="c : ${courses}"
+                                th:value="${c.id}"
+                                th:text="${c.title}"
+                                th:selected="${preselectedCourseId != null and preselectedCourseId == c.id}">
+                        </option>
+                    </select>
+                </div>
+
+                <!-- Mode édition : champ désactivé + hidden pour soumission -->
+                <div th:if="${exam != null}">
+                    <input type="text" class="form-control bg-light"
+                           th:value="${exam.course.title}" disabled>
+                    <input type="hidden" name="courseId" th:value="${exam.course.id}">
+                </div>
+            </div>
+
+            <!-- Date et heure -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="dateExam" class="form-label fw-semibold">
+                        Date et heure <span class="text-danger">*</span>
+                    </label>
+                    <input type="datetime-local" id="dateExam" name="dateExam"
+                           class="form-control" required
+                           th:value="${exam != null ?
+                               #temporals.format(exam.dateExam, 'yyyy-MM-dd') + 'T' + #temporals.format(exam.dateExam, 'HH:mm')
+                               : ''}">
+                </div>
+                <div class="col-md-6">
+                    <label for="durationMinutes" class="form-label fw-semibold">
+                        Durée (minutes)
+                    </label>
+                    <input type="number" id="durationMinutes" name="durationMinutes"
+                           class="form-control" min="5" max="480"
+                           th:value="${exam?.durationMinutes}"
+                           placeholder="Ex: 120">
+                </div>
+            </div>
+
+            <!-- Chapitres -->
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Chapitres concernés</label>
+
+                <!-- Mode édition : chapitres chargés côté serveur -->
+                <div th:if="${exam != null and chapters != null and !#lists.isEmpty(chapters)}">
+                    <div class="row row-cols-1 row-cols-md-2 g-2">
+                        <div class="col" th:each="ch : ${chapters}">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox"
+                                       name="chapterIds"
+                                       th:value="${ch.id}"
+                                       th:id="'ch-' + ${ch.id}"
+                                       th:checked="${selectedChapterIds != null and #sets.contains(selectedChapterIds, ch.id)}">
+                                <label class="form-check-label"
+                                       th:for="'ch-' + ${ch.id}"
+                                       th:text="${ch.title}"></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mode création : chapitres chargés dynamiquement via AJAX -->
+                <div th:if="${exam == null}">
+                    <div id="chaptersContainer">
+                        <div th:if="${chapters != null and !#lists.isEmpty(chapters)}"
+                             id="chaptersServerList">
+                            <div class="row row-cols-1 row-cols-md-2 g-2">
+                                <div class="col" th:each="ch : ${chapters}">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox"
+                                               name="chapterIds" th:value="${ch.id}"
+                                               th:id="'ch-' + ${ch.id}">
+                                        <label class="form-check-label"
+                                               th:for="'ch-' + ${ch.id}"
+                                               th:text="${ch.title}"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p th:if="${chapters == null or #lists.isEmpty(chapters)}"
+                           class="text-muted small mb-0">
+                            Sélectionnez d'abord un cours pour voir les chapitres disponibles.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BOUTONS -->
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>
+                    <span th:text="${exam != null ? 'Enregistrer les modifications' : 'Créer l\'examen'}"></span>
+                </button>
+                <a th:href="@{/teacher/exams}" class="btn btn-outline-secondary">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const preselectedCourseId = /*[[${preselectedCourseId}]]*/ null;
+
+    function loadChapters(courseId) {
+        const container = document.getElementById('chaptersContainer');
+        if (!container) return;
+        if (!courseId) {
+            container.innerHTML = '<p class="text-muted small mb-0">Sélectionnez d\'abord un cours pour voir les chapitres disponibles.</p>';
+            return;
+        }
+        container.innerHTML = '<p class="text-muted small mb-0"><span class="spinner-border spinner-border-sm me-1"></span>Chargement...</p>';
+        fetch('/teacher/exams/chapters-for-course?courseId=' + courseId)
+            .then(r => r.json())
+            .then(chapters => {
+                if (!chapters || chapters.length === 0) {
+                    container.innerHTML = '<p class="text-muted small mb-0">Aucun chapitre pour ce cours.</p>';
+                    return;
+                }
+                let html = '<div class="row row-cols-1 row-cols-md-2 g-2">';
+                chapters.forEach(ch => {
+                    html += `<div class="col"><div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="chapterIds" value="${ch.id}" id="ch-ajax-${ch.id}">
+                        <label class="form-check-label" for="ch-ajax-${ch.id}">${ch.title}</label>
+                    </div></div>`;
+                });
+                html += '</div>';
+                container.innerHTML = html;
+            })
+            .catch(() => {
+                container.innerHTML = '<p class="text-danger small mb-0">Erreur lors du chargement des chapitres.</p>';
+            });
+    }
+
+    // Charger les chapitres si un cours est pré-sélectionné (mode création)
+    if (preselectedCourseId) {
+        loadChapters(preselectedCourseId);
+    }
+</script>
+
+</body>
+</html>

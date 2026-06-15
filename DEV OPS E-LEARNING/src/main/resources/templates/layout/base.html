@@ -95,6 +95,7 @@
         </a>
 
         <div class="collapse navbar-collapse">
+
             <ul class="navbar-nav ms-auto align-items-center">
                 <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
                     <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
@@ -178,6 +179,27 @@
                     <i class="bi bi-award-fill me-2" style="color:#f59e0b;"></i>Mon XP &amp; Badges
                 </a>
 
+                <!-- Mon Planning -->
+                <a class="nav-link"
+                   th:href="@{/student/planning}"
+                   th:classappend="${#strings.startsWith(currentPath, '/student/planning')} ? 'active' : ''">
+                    <i class="bi bi-calendar3 me-2"></i>Mon Planning
+                </a>
+
+                <!-- Mes Deadlines -->
+                <a class="nav-link"
+                   th:href="@{/student/deadlines}"
+                   th:classappend="${#strings.startsWith(currentPath, '/student/deadlines')} ? 'active' : ''">
+                    <i class="bi bi-calendar-x me-2"></i>Mes Deadlines
+                </a>
+
+                <!-- Emploi du temps -->
+                <a class="nav-link"
+                   th:href="@{/student/timetable}"
+                   th:classappend="${#strings.startsWith(currentPath, '/student/timetable')} ? 'active' : ''">
+                    <i class="bi bi-table me-2"></i>Emploi du temps
+                </a>
+
                 <div class="nav-section-title">Communication</div>
 
                 <!-- Messagerie -->
@@ -196,9 +218,11 @@
                           class="badge bg-danger ms-2"
                           th:text="${unreadCount}">0</span>
                 </a>
-                <a class="nav-link" th:href="@{/student/collaboration}">
-    Collaboration
-</a>
+                <a class="nav-link"
+                   th:href="@{/student/collaboration}"
+                   th:classappend="${#strings.startsWith(currentPath, '/student/collaboration')} ? 'active' : ''">
+                    <i class="bi bi-people me-2"></i>Collaboration
+                </a>
 
                 <div class="nav-section-title">Compte</div>
 
@@ -248,6 +272,13 @@
                     <i class="bi bi-list-check me-2"></i>QCM
                 </a>
 
+                <!-- Examens -->
+                <a class="nav-link"
+                   th:href="@{/teacher/exams}"
+                   th:classappend="${#strings.startsWith(currentPath, '/teacher/exams')} ? 'active' : ''">
+                    <i class="bi bi-calendar-event me-2"></i>Examens
+                </a>
+
                 <!-- Notes -->
                 <a class="nav-link"
                    th:href="@{/teacher/grades}"
@@ -292,6 +323,13 @@
                     <i class="bi bi-clipboard-check me-2"></i>Appels
                 </a>
 
+                <!-- Emploi du temps -->
+                <a class="nav-link"
+                   th:href="@{/teacher/timetable}"
+                   th:classappend="${#strings.startsWith(currentPath, '/teacher/timetable')} ? 'active' : ''">
+                    <i class="bi bi-table me-2"></i>Emploi du temps
+                </a>
+
                 <div class="nav-section-title">Communication</div>
 
                 <!-- Messagerie -->
@@ -307,10 +345,11 @@
                    th:classappend="${#strings.startsWith(currentPath, '/notifications')} ? 'active' : ''">
                     <i class="bi bi-bell me-2"></i>Notifications
                 </a>
-                <a class="nav-link" th:href="@{/teacher/collaboration}">
-    <i class="fas fa-users"></i>
-    <span>Collaboration intelligente</span>
-</a>
+                <a class="nav-link"
+                   th:href="@{/teacher/collaboration}"
+                   th:classappend="${#strings.startsWith(currentPath, '/teacher/collaboration')} ? 'active' : ''">
+                    <i class="bi bi-people me-2"></i>Collaboration
+                </a>
 
             </div>
 
@@ -370,6 +409,13 @@
                    th:href="@{/admin/attendance}"
                    th:classappend="${#strings.startsWith(currentPath, '/admin/attendance')} ? 'active' : ''">
                     <i class="bi bi-clipboard-data me-2"></i>Rapports d'appel
+                </a>
+
+                <!-- Emploi du temps -->
+                <a class="nav-link"
+                   th:href="@{/admin/timetable}"
+                   th:classappend="${#strings.startsWith(currentPath, '/admin/timetable')} ? 'active' : ''">
+                    <i class="bi bi-table me-2"></i>Emplois du temps
                 </a>
 
                 <div class="nav-section-title">Communication</div>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a th:href="@{/admin/timetable}">Emplois du temps</a></li>
+                <li class="breadcrumb-item active"
+                    th:text="${slot != null ? 'Modifier' : 'Nouveau créneau'}"></li>
+            </ol>
+        </nav>
+        <h2 class="mb-0">
+            <i class="bi bi-calendar-week me-2"></i>
+            <span th:text="${slot != null ? 'Modifier le créneau' : 'Nouveau créneau'}"></span>
+        </h2>
+    </div>
+</div>
+
+<div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+    <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <form th:action="${slot != null ? '/admin/timetable/' + slot.id + '/edit' : '/admin/timetable'}"
+              method="post">
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Classe <span class="text-danger">*</span></label>
+                    <select name="classeId" class="form-select" required>
+                        <option value="">— Sélectionner —</option>
+                        <option th:each="c : ${classes}"
+                                th:value="${c.id}"
+                                th:text="${c.nom + ' (' + c.anneeUniversitaire + ')'}"
+                                th:selected="${slot != null and slot.classe.id == c.id}">
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Cours <span class="text-danger">*</span></label>
+                    <select name="coursId" class="form-select" required>
+                        <option value="">— Sélectionner —</option>
+                        <option th:each="c : ${courses}"
+                                th:value="${c.id}"
+                                th:text="${c.title}"
+                                th:selected="${slot != null and slot.cours.id == c.id}">
+                        </option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Enseignant</label>
+                    <select name="teacherId" class="form-select">
+                        <option value="">— Non assigné —</option>
+                        <option th:each="t : ${teachers}"
+                                th:value="${t.id}"
+                                th:text="${t.firstName + ' ' + t.lastName}"
+                                th:selected="${slot != null and slot.teacher != null and slot.teacher.id == t.id}">
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Type de séance</label>
+                    <select name="typeSeance" class="form-select">
+                        <option value="CM" th:selected="${slot == null or slot.typeSeance == 'CM'}">CM — Cours magistral</option>
+                        <option value="TD" th:selected="${slot != null and slot.typeSeance == 'TD'}">TD — Travaux dirigés</option>
+                        <option value="TP" th:selected="${slot != null and slot.typeSeance == 'TP'}">TP — Travaux pratiques</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Salle</label>
+                    <input type="text" name="salle" class="form-control"
+                           th:value="${slot?.salle}" placeholder="Ex: A201">
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Jour <span class="text-danger">*</span></label>
+                    <select name="jourSemaine" class="form-select" required>
+                        <option th:each="j : ${jours}"
+                                th:value="${j}"
+                                th:text="${j}"
+                                th:selected="${slot != null and slot.jourSemaine == j}">
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Heure début <span class="text-danger">*</span></label>
+                    <input type="time" name="heureDebut" class="form-control" required
+                           th:value="${slot != null ? #temporals.format(slot.heureDebut, 'HH:mm') : '08:00'}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Heure fin <span class="text-danger">*</span></label>
+                    <input type="time" name="heureFin" class="form-control" required
+                           th:value="${slot != null ? #temporals.format(slot.heureFin, 'HH:mm') : '10:00'}">
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Date de début du semestre <span class="text-danger">*</span></label>
+                    <input type="date" name="dateDebut" class="form-control" required
+                           th:value="${slot != null ? slot.dateDebut : ''}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Date de fin du semestre</label>
+                    <input type="date" name="dateFin" class="form-control"
+                           th:value="${slot != null ? slot.dateFin : ''}">
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>
+                    <span th:text="${slot != null ? 'Enregistrer' : 'Créer le créneau'}"></span>
+                </button>
+                <a th:href="@{/admin/timetable}" class="btn btn-outline-secondary">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>
