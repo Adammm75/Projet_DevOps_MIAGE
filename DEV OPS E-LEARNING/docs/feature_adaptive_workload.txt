@@ -1,7 +1,7 @@
 ================================================================================
   FEATURE — ADAPTIVE WORKLOAD & REVISION ORCHESTRATOR (AWRO)
   Plateforme ISMS — DevOps E-Learning (Spring Boot 3.5.7 / Java 21)
-  Version : 1.0 — Rédigé le 15 juin 2026
+  Version : 1.0 — Rédigé le 15 avril 2026
 ================================================================================
 
 
