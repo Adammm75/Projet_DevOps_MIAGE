@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor StudentA as Etudiant demandeur
+    actor StudentB as Etudiant suggere
+    participant Controller as StudentCollaborationController
+    participant Matching as StudyMatchingEngineService
+    participant SessionService as StudySessionService
+    participant Maps as GoogleMapsStudyLocationService
+    participant Calendar as GoogleCalendarEventService
+    participant DB as Base de donnees
+
+    StudentA->>Controller: Generer des suggestions
+    Controller->>Matching: rechercher partenaires compatibles
+    Matching->>DB: lire profils, disponibilites et cours
+    Matching->>DB: creer StudyMatchSuggestion
+    Controller-->>StudentA: afficher suggestions
+
+    StudentB->>Controller: accepter la suggestion
+    Controller->>SessionService: acceptSuggestion(id)
+    SessionService->>DB: mettre la suggestion a ACCEPTED
+    SessionService->>DB: creer StudySession
+    SessionService->>Maps: enrichSessionLocation(session)
+    Maps->>DB: enregistrer lieu, adresse, distance et duree
+    SessionService->>Calendar: createEventForSession(session)
+    Calendar->>DB: enregistrer statut Calendar
+    Controller-->>StudentB: afficher session creee

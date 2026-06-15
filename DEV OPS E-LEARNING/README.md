@@ -1,148 +1,570 @@
-![CI](https://github.com/Adammm75/Projet_DevOps_MIAGE/actions/workflows/ci.yml/badge.svg)
-![Docs](https://github.com/Adammm75/Projet_DevOps_MIAGE/actions/workflows/doc.yml/badge.svg)
-[![Latest Release](https://img.shields.io/github/v/release/Adammm75/Projet_DevOps_MIAGE)](https://github.com/Adammm75/Projet_DevOps_MIAGE/releases)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+# DEV OPS E-LEARNING
 
-📘 FICHE TECHNIQUE — Plateforme d’E-Learning (Version Rédigée en Phrases)
+![CI](https://github.com/YassineGOUASMII/last_devops/actions/workflows/ci.yml/badge.svg)
+![Docs](https://github.com/YassineGOUASMII/last_devops/actions/workflows/doc.yml/badge.svg)
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.7-brightgreen)
+![Gradle](https://img.shields.io/badge/Build-Gradle-blue)
+![Docker](https://img.shields.io/badge/Docker-Compose-blue)
+![Database](https://img.shields.io/badge/Database-MySQL-lightgrey)
 
-La plateforme d’e-learning a pour objectif de proposer une solution web moderne, innovante, modulaire et sécurisée. Elle repose sur une architecture complète combinant Spring Boot pour le backend, une API REST sécurisée, une base de données MySQL, la conteneurisation Docker et une interface utilisateur légère développée en HTML, CSS, JavaScript et Thymeleaf. L’ensemble est conçu pour être scalable, maintenable et facile à déployer.
+## Présentation du projet
 
-🎯 Objectif Technique Global
+**DEV OPS E-LEARNING** est une plateforme web d’e-learning développée dans le cadre du projet DevOps MIAGE.
 
-L’objectif principal du projet consiste à développer une application web d’e-learning capable de gérer efficacement les utilisateurs, les cours, les ressources pédagogiques, les devoirs, les évaluations et la communication interne. La solution doit être sécurisée, performante et évolutive, tout en intégrant éventuellement des fonctionnalités innovantes et avancées comme la transcription automatique et la détection d’inactivité via des modules d’IA.
+L’objectif du projet est de proposer une plateforme moderne, modulaire et sécurisée permettant aux étudiants, enseignants et administrateurs de gérer un environnement d’apprentissage en ligne.
 
-🏗️ Architecture Générale du Projet
+La plateforme permet notamment :
 
-La plateforme adopte une architecture 3-tiers, comprenant un frontend web, un backend Spring Boot et une base de données MySQL.
-Le frontend est construit en HTML, CSS et JavaScript, tout en s’appuyant sur Thymeleaf pour générer des pages dynamiques. Les échanges entre le navigateur et le serveur passent par des requêtes AJAX/Fetch vers des endpoints REST sécurisés.
+- la gestion des utilisateurs ;
+- la gestion des rôles étudiant, enseignant et administrateur ;
+- la gestion des cours et ressources pédagogiques ;
+- la gestion des quiz et devoirs ;
+- le suivi de la progression des étudiants ;
+- la détection d’inactivité ;
+- l’ajout de fonctionnalités intelligentes et collaboratives ;
+- l’exécution du projet dans un environnement reproductible avec Docker.
 
-Le backend, développé avec Spring Boot, expose l’ensemble des fonctionnalités via une API REST. Il s’appuie sur une structure claire de type Controller–Service–Repository afin de séparer proprement les responsabilités. Il gère la logique métier liée à l’authentification, aux utilisateurs, aux cours, aux ressources, aux quiz, aux devoirs, aux messages internes et aux éventuelles fonctionnalités IA.
+Le projet repose sur une architecture Spring Boot organisée en couches : contrôleurs, services, repositories, entités JPA et vues Thymeleaf.
 
-La base de données MySQL stocke toutes les entités essentielles : utilisateurs, rôles, cours, ressources, quiz, soumissions d’étudiants, messages internes, logs d’activité, etc. Les données sont gérées à l’aide de JPA/Hibernate, avec la possibilité d’intégrer Flyway pour versionner le schéma de manière professionnelle.
+---
 
-L’ensemble du système est conteneurisé avec Docker. Un fichier docker-compose.yml orchestre les services nécessaires : le backend Spring Boot, MySQL et un outil de gestion comme PhpMyAdmin ou Adminer. Chaque service est isolé dans un conteneur et communique via un réseau interne.
+## Fonctionnalités principales
 
-🛠️ Stack Technique
+### Fonctionnalités e-learning
 
-Le backend repose sur Spring Boot 3+, Spring Web pour les endpoints REST, Spring Data JPA pour l’accès aux données et Lombok pour faciliter l’écriture du code. Le projet peut être construit avec Gradle.
+La plateforme propose les fonctionnalités classiques d’un environnement d’apprentissage :
 
-Plusieurs modules internes sont mis en place pour organiser proprement l’application :
-un module User (gestion des utilisateurs et rôles), un module Auth (connexion, inscription), un module Cours (gestion des cours et de leurs ressources), un module Quiz, un module Assignments pour les devoirs, un module Messaging, ainsi qu’un module AI pour les fonctionnalités d’intelligence artificielle.
+- inscription et connexion des utilisateurs ;
+- gestion des rôles avec Spring Security ;
+- tableau de bord étudiant ;
+- tableau de bord enseignant ;
+- gestion des cours ;
+- gestion des ressources pédagogiques ;
+- gestion des quiz ;
+- gestion des devoirs ;
+- suivi de progression ;
+- notifications ;
+- commentaires pédagogiques ;
+- rappels enseignants ;
+- badges et niveaux.
 
-🗄️ Base de Données
+---
 
-La base de données comporte des tables dédiées aux utilisateurs, aux rôles, aux cours, aux ressources de cours, aux quiz, aux questions, aux réponses, aux devoirs et aux soumissions. Elle inclut également des tables de suivi d’activité étudiante ainsi que des logs spécifiques aux fonctionnalités IA.
+## Nouvelles user stories avancées
 
-Les relations entre les tables (OneToMany, ManyToOne, ManyToMany) sont définies avec précision. Des index peuvent être créés pour optimiser les performances. L’intégration d’un outil comme Flyway permettrait de gérer l’évolution du schéma de manière professionnelle.
+Deux nouvelles user stories avancées ont été ajoutées afin de renforcer la valeur pédagogique et intelligente du projet.
 
-🌐 Frontend
+---
 
-Le frontend repose sur HTML5, CSS3 et JavaScript, en complément de Thymeleaf pour générer des pages dynamiques côté serveur. Les appels à l’API REST sont effectués principalement via la Fetch API.
-La plateforme propose plusieurs interfaces essentielles : connexion, inscription, dashboard étudiant, dashboard enseignant, gestion des cours, consultation des ressources, dépôt des devoirs, quiz interactifs et messagerie interne.
+## Feature 11 — Intelligent Study Matchmaking System — ISMS
 
-🐳 Dockerisation
+L’**Intelligent Study Matchmaking System (ISMS)** est une fonctionnalité de collaboration intelligente entre étudiants.
 
-Le déploiement de la plateforme est entièrement automatisé grâce à Docker.
-Trois conteneurs principaux sont utilisés : le backend Spring Boot, MySQL avec un volume persistant, et PhpMyAdmin ou Adminer pour l’administration de la base.
-Un fichier docker-compose.yml définit les services, leurs configurations, le réseau interne et les volumes associés. Le tout peut être lancé très simplement grâce à une commande unique.
+Son objectif est de proposer automatiquement des partenaires d’étude compatibles à partir :
 
+- des profils de collaboration ;
+- des disponibilités ;
+- des cours suivis ;
+- des préférences de travail ;
+- du mode de collaboration souhaité.
 
-🧪 Tests & Qualité
+### Fonctionnement général
 
-Les tests unitaires et d’intégration sont réalisés à l’aide de JUnit 5, MockMvc et Testcontainers.
-Les tests API peuvent également être effectués avec Postman.
-La documentation automatique de l’API est produite via Swagger/OpenAPI.
+Le fonctionnement de l’ISMS repose sur les étapes suivantes :
 
-🧰 Outils DevOps & Productivité
+1. L’étudiant configure son profil de collaboration.
+2. Il ajoute ses disponibilités.
+3. Il sélectionne un cours pour lequel il souhaite collaborer.
+4. Le moteur de matching recherche des partenaires compatibles.
+5. Une suggestion de collaboration est générée.
+6. L’étudiant suggéré peut accepter ou refuser la suggestion.
+7. Si la suggestion est acceptée, une session d’étude est créée.
+8. La session peut être enrichie avec Google Maps.
+9. La session peut être synchronisée avec Google Calendar.
+10. L’enseignant peut consulter les collaborations liées à ses cours.
 
-Le projet s’appuie sur GitHub pour la gestion du code, les branches de développement, un tableau Kanban via GitHub Projects, et éventuellement GitHub Actions pour le CI/CD.
-Les images Docker peuvent être hébergées sur Docker Hub.
+### Intégrations ISMS
 
-🧠 User Story — Feature 1 : Transcription et résumé intelligent des cours
-📍 Contexte
-Nous sommes dans une université utilisant la nouvelle plateforme d’e-learning.
-Chaque cours magistral ou TD est capté automatiquement grâce à l’API Gladia, qui enregistre le vocal du cours pendant la séance et le transcrit simultanément.
-Ainsi, à la fin du cours, la plateforme dispose à la fois de l’audio original et de la transcription complète.
-Une fois la séance terminée, le cours et sa transcription sont automatiquement sauvegardés dans un espace de stockage S3 (Amazon ou équivalent), puis intégrés à la plateforme d’e-learning.
-Les étudiants peuvent ensuite y accéder directement, accompagnés d’un résumé intelligent généré par une IA.
-De plus, un enseignant a la possibilité de transmettre un cours audio externe (par exemple un enregistrement personnel ou une capsule pédagogique) que l’IA analyse, résume et structure automatiquement pour l’intégrer à la plateforme.
-________________________________________
-⚙️ Déroulement technique et pédagogique
-•	Pendant la séance :
-→ Gladia capture le flux audio du professeur et le convertit en texte en direct.
-•	À la fin du cours :
-→ La plateforme compile l’enregistrement et la transcription,
-→ Un modèle d’IA (comme OpenAI GPT ou un modèle local) :
-o	génère un résumé synthétique,
-o	extrait les mots-clés essentiels,
-o	structure le texte (titres, sous-parties, notions clés),
-o	et rend le cours consultable en plein texte dans la plateforme.
-•	Stockage et diffusion :
-→ L’ensemble (audio + transcription + résumé) est automatiquement stocké dans S3 et lié à la fiche du cours.
-→ Les étudiants reçoivent une notification d’accès via leur tableau de bord e-learning.
-•	Chatbot pédagogique :
-→ Un assistant conversationnel intelligent (chatbot) est connecté à la base de transcriptions.
-→ Lorsqu’un étudiant pose une question, le chatbot recherche les passages pertinents du cours (approche RAG — Retrieval-Augmented Generation) et formule une réponse claire et contextualisée.
-💡 En complément, un professeur peut importer manuellement un fichier audio (ex. “cours enregistrés sur dictaphone” ou “capsule thématique”).
-L’IA se charge alors de le transcrire, le résumer et le formater selon la même logique :
-ajout d’un titre, d’un sommaire automatique et d’un résumé pédagogique clair.
-________________________________________
-👩🏫 Exemple vécu
-•	Pendant le cours :
-→ L’API Gladia capte la voix du professeur et affiche en temps réel la transcription.
-→ Les étudiants à distance suivent la séance avec la transcription en direct.
-•	Après le cours :
-→ Chaque étudiant peut accéder au cours sur la plateforme :
-“La transcription et l’enregistrement du cours Apprentissage automatique – Semaine 3 sont disponibles.”
-→ Il accède au fichier audio, à la transcription complète et au résumé automatique.
-→ Il tape “différence entre apprentissage supervisé et non supervisé” dans la barre de recherche :
-la plateforme surligne le passage exact.
-→ Il demande au chatbot : « Peux-tu m’expliquer ça avec un exemple ? »
-→ Le chatbot répond en s’appuyant sur le contenu du cours transcrit.
-•	Le professeur :
-→ Peut importer un cours audio complémentaire enregistré à part (ex. “Introduction aux arbres de décision”).
-→ L’IA en produit un résumé clair et structuré automatiquement,
-avec des sections logiques et une fiche de révision intégrée.
-→ Il consulte ensuite un dashboard analytique indiquant les passages les plus consultés ou questionnés.
-________________________________________
-🎯 Résultat global
-👉 Chaque cours (en présentiel ou importé) est enregistré, transcrit, résumé et structuré automatiquement.
-👉 Les étudiants disposent d’un accès complet au contenu audio et textuel, même après la séance.
-👉 Le professeur peut enrichir la plateforme avec des cours audio complémentaires.
-👉 Le chatbot pédagogique renforce la compréhension en offrant un dialogue intelligent basé sur le contenu réel du cours.
-👉 Le tout favorise un apprentissage accessible, interactif et intelligent.
+L’ISMS utilise plusieurs intégrations externes :
 
-🧠 User Story — Feature 2 : Détection et alerte d’inactivité étudiante
-Type : Fonctionnalité innovante (automatisation / analyse simple)
-Priorité : Haute (suivi pédagogique et prévention du décrochage)
-________________________________________
-🎯 Intitulé
-En tant qu’enseignant, je veux être alerté automatiquement lorsqu’un étudiant n’a pas été actif depuis plusieurs jours (pas ouvert de cours, pas rendu de devoir, ni complété de quiz), afin de prévenir le décrochage et le relancer à temps.
-________________________________________
-🧩 Contexte et motivation
-Dans un environnement d’e-learning, le risque de décrochage silencieux est fréquent : un étudiant peut cesser de se connecter ou de participer sans prévenir.
-Les enseignants n’ont pas toujours la visibilité nécessaire pour identifier ces étudiants avant qu’il ne soit trop tard.
-Cette fonctionnalité vise donc à automatiser la détection de l’inactivité et à alerter l’enseignant lorsqu’un apprenant s’éloigne du parcours, tout en notifiant l’étudiant pour le réengager.
-L’objectif est d’apporter une surveillance intelligente, sans machine learning complexe, mais via des règles simples et automatisées de suivi d’activité.
-________________________________________
-⚙️ Description fonctionnelle
-Déclenchement automatique
-•	Une tâche planifiée (scheduler Spring Boot) s’exécute chaque nuit.
-•	Elle vérifie pour chaque étudiant :
-o	sa dernière activité (consultation de cours, rendu de devoir, quiz réalisé).
-o	si le délai depuis la dernière activité ≥ N jours (par défaut 7).
-•	Si l’étudiant est inactif :
-o	Une alerte d’inactivité est créée et liée à l’enseignant responsable du cours.
-o	Une notification est envoyée à l’étudiant (message in-app ou e-mail).
-•	Si l’étudiant reprend une activité :
-o	L’alerte est automatiquement fermée.
-________________________________________
-📱 Cas d’usage concret
-1.	L’étudiant Martin suit le cours “Programmation Java”.
-2.	Il ne se connecte plus pendant 8 jours.
-3.	Le système détecte son inactivité et :
-o	Crée une alerte visible par le professeur dans son tableau de bord (“Martin Durand — 8 jours d’inactivité”).
-o	Envoie à Martin une notification personnalisée :
-“Tu n’as pas consulté le cours de Java depuis plus d’une semaine. Souhaites-tu reprendre là où tu t’étais arrêté ?”
-4.	L’enseignant peut accuser réception, contacter l’étudiant ou ignorer l’alerte.
-5.	Dès que Martin se reconnecte, l’alerte est automatiquement fermée et l’historique mis à jour.
+- **Google Calendar API** pour synchroniser les sessions d’étude ;
+- **Google OAuth 2.0** pour connecter le compte Google de l’étudiant ;
+- **Google Places API (New)** pour proposer un lieu d’étude réel ;
+- **Google Routes API** pour calculer la distance et la durée de trajet.
+
+### Classes principales ISMS
+
+Entités :
+
+- `CollaborationProfile`
+- `StudentAvailability`
+- `StudyMatchSuggestion`
+- `StudySession`
+- `GoogleCalendarConnection`
+- `StudySessionExternalIntegration`
+
+Services :
+
+- `CollaborationProfileService`
+- `StudentAvailabilityService`
+- `MatchingScoreService`
+- `StudyMatchingEngineService`
+- `StudySessionService`
+- `CollaborationNotificationService`
+- `GoogleCalendarOAuthService`
+- `GoogleCalendarEventService`
+- `GoogleMapsStudyLocationService`
+
+Contrôleurs :
+
+- `StudentCollaborationController`
+- `TeacherCollaborationController`
+- `CollaborationRestController`
+- `GoogleCalendarController`
+
+---
+
+## Feature 12 — Adaptive Workload & Revision Orchestrator — AWRO
+
+L’**Adaptive Workload & Revision Orchestrator (AWRO)** est un moteur intelligent de planification du travail étudiant.
+
+Son objectif est d’aider les étudiants à organiser leurs révisions de manière progressive afin d’éviter les révisions de dernière minute, appelées aussi **cramming**.
+
+### Fonctionnement général
+
+Le fonctionnement du moteur AWRO repose sur les étapes suivantes :
+
+1. L’étudiant accède à son planning depuis `/student/planning`.
+2. Il génère automatiquement son planning de révision.
+3. Le système récupère les cours, chapitres, échéances et données de progression.
+4. Un score de priorité est calculé pour chaque chapitre.
+5. Les chapitres prioritaires sont sélectionnés.
+6. Des sessions de travail sont générées automatiquement.
+7. Les sessions sont affichées dans un calendrier FullCalendar.
+8. L’étudiant peut marquer une session comme terminée ou manquée.
+9. Une session terminée déclenche une nouvelle révision espacée.
+10. Une session manquée peut être replanifiée.
+11. Un QCM échoué peut déclencher une session urgente de micro-révision.
+
+### Calcul de priorité
+
+Le moteur AWRO utilise la formule suivante :
+
+```text
+priorityScore =
+0.35 × urgence
++ 0.25 × difficulté
++ 0.20 × oubli
++ 0.20 × coefficient_pédagogique
+```
+
+Les critères pris en compte sont :
+
+- l’urgence ;
+- la difficulté ;
+- l’oubli ;
+- le coefficient pédagogique défini par l’enseignant.
+
+### Types de sessions générées
+
+Le moteur peut générer plusieurs types de sessions :
+
+- `WORK` : session de travail approfondi ;
+- `REVISION` : session de révision ciblée ;
+- `MICRO` : session courte de rappel rapide.
+
+### Classes principales AWRO
+
+Entités :
+
+- `StudySession`
+- `ChapterProgress`
+- `Chapter`
+- `RevisionHistory`
+- `FailedNotion`
+- `StudySessionExternalIntegration`
+- `GoogleCalendarConnection`
+- `Notification`
+
+Services :
+
+- `SessionGeneratorService`
+- `PriorityScoreService`
+- `SpacedRepetitionService`
+- `StudentQcmService`
+- `ChapterProgressService`
+- `GoogleCalendarEventService`
+- `GoogleCalendarOAuthService`
+- `GoogleMapsStudyLocationService`
+
+Contrôleurs :
+
+- `StudentPlanningController`
+- `TeacherChapterController`
+
+Vue :
+
+- `student/planning.html`
+
+---
+
+## Technologies utilisées
+
+| Composant | Technologie |
+|---|---|
+| Backend | Spring Boot 3.5.7 |
+| Langage | Java 21 |
+| Build | Gradle |
+| Sécurité | Spring Security |
+| Frontend | HTML, CSS, JavaScript, Thymeleaf |
+| Base de données | MySQL |
+| ORM | JPA / Hibernate |
+| Conteneurisation | Docker, Docker Compose |
+| Calendrier | Google Calendar API |
+| Cartographie | Google Maps Platform, Places API, Routes API |
+| Planning interactif | FullCalendar |
+| Versioning | Git, GitHub |
+
+---
+
+## Architecture du projet
+
+Le projet suit une architecture en couches :
+
+```text
+src/main/java/org/example/devopslearning/
+- controllers/
+- services/
+- repositories/
+- entities/
+- config/
+- security/
+- scheduling/
+```
+
+Les responsabilités sont séparées ainsi :
+
+- `controllers/` : gestion des routes HTTP ;
+- `services/` : logique métier ;
+- `repositories/` : accès aux données avec Spring Data JPA ;
+- `entities/` : entités persistées en base ;
+- `config/` : configuration applicative ;
+- `security/` : configuration de Spring Security ;
+- `resources/templates/` : vues Thymeleaf ;
+- `resources/static/` : fichiers CSS, JavaScript et ressources statiques.
+
+---
+
+## Prérequis
+
+Avant de lancer le projet, il faut installer :
+
+- Java 21 ;
+- Gradle ou utiliser le wrapper Gradle fourni ;
+- Docker ;
+- Docker Compose ;
+- Git ;
+- un navigateur web.
+
+---
+
+## Installation
+
+Cloner le dépôt :
+
+```bash
+git clone https://github.com/YassineGOUASMII/last_devops.git
+```
+
+Entrer dans le projet :
+
+```bash
+cd last_devops/"DEV OPS E-LEARNING"
+```
+
+---
+
+## Configuration
+
+La configuration principale se trouve dans :
+
+```text
+src/main/resources/application.properties
+```
+
+Exemple de configuration locale :
+
+```properties
+spring.datasource.url=jdbc:mysql://localhost:3306/devops_learning
+spring.datasource.username=root
+spring.datasource.password=root
+spring.jpa.hibernate.ddl-auto=update
+
+server.port=8080
+```
+
+---
+
+## Configuration Google Calendar et Google Maps
+
+Les fonctionnalités Google Calendar et Google Maps utilisent des clés externes.
+
+Exemple sans valeurs sensibles :
+
+```properties
+# Google Calendar
+isms.google.calendar-enabled=true
+isms.google.client-id=YOUR_GOOGLE_CLIENT_ID
+isms.google.client-secret=YOUR_GOOGLE_CLIENT_SECRET
+isms.google.redirect-uri=http://localhost:8080/student/collaboration/google/callback
+isms.google.event-reminder-minutes=30
+
+# Google Maps / Places / Routes
+isms.google.maps-enabled=true
+isms.google.maps-api-key=YOUR_GOOGLE_MAPS_API_KEY
+isms.google.default-campus-address=200 Avenue de la République, 92000 Nanterre, France
+```
+
+Les vraies clés API ne doivent pas être publiées dans le dépôt GitHub.
+
+---
+
+## Lancement avec Docker
+
+Depuis le dossier du projet :
+
+```bash
+docker compose up --build
+```
+
+Ou en arrière-plan :
+
+```bash
+docker compose up -d
+```
+
+Pour arrêter les conteneurs :
+
+```bash
+docker compose down
+```
+
+Pour consulter les logs :
+
+```bash
+docker compose logs -f
+```
+
+---
+
+## Lancement local avec Gradle
+
+Sous Linux ou macOS :
+
+```bash
+./gradlew bootRun
+```
+
+Sous Windows PowerShell :
+
+```powershell
+.\gradlew bootRun
+```
+
+L’application est ensuite accessible à l’adresse :
+
+```text
+http://localhost:8080
+```
+
+---
+
+## Commandes utiles
+
+Compiler le projet sans lancer les tests :
+
+```bash
+./gradlew clean build -x test
+```
+
+Sous Windows :
+
+```powershell
+.\gradlew clean build -x test
+```
+
+Lancer les tests :
+
+```bash
+./gradlew test
+```
+
+Sous Windows :
+
+```powershell
+.\gradlew test
+```
+
+Nettoyer le projet :
+
+```bash
+./gradlew clean
+```
+
+---
+
+## Accès principaux
+
+| Page | URL |
+|---|---|
+| Accueil | `http://localhost:8080` |
+| Connexion | `http://localhost:8080/login` |
+| Dashboard étudiant | `http://localhost:8080/student/dashboard` |
+| Dashboard enseignant | `http://localhost:8080/teacher/dashboard` |
+| Collaboration ISMS étudiant | `http://localhost:8080/student/collaboration` |
+| Collaboration ISMS enseignant | `http://localhost:8080/teacher/collaboration` |
+| Planning AWRO étudiant | `http://localhost:8080/student/planning` |
+
+---
+
+## Endpoints principaux
+
+### ISMS
+
+```text
+GET   /student/collaboration
+POST  /student/collaboration/profile
+POST  /student/collaboration/availability
+POST  /student/collaboration/suggestions/generate
+POST  /student/collaboration/suggestions/{id}/accept
+POST  /student/collaboration/suggestions/{id}/reject
+POST  /student/collaboration/sessions/{id}/cancel
+POST  /student/collaboration/sessions/{id}/complete
+GET   /teacher/collaboration
+GET   /teacher/collaboration/course/{courseId}/suggestions
+```
+
+### Google Calendar
+
+```text
+GET   /student/collaboration/google/connect
+GET   /student/collaboration/google/callback
+POST  /student/collaboration/calendar/sync
+```
+
+### Google Maps
+
+```text
+POST  /student/collaboration/maps/sync
+```
+
+### AWRO
+
+```text
+GET   /student/planning
+GET   /student/planning/events
+POST  /student/planning/generate
+POST  /student/planning/{id}/mark-done
+POST  /student/planning/{id}/mark-missed
+POST  /student/planning/{id}/reschedule
+PATCH /teacher/chapters/{id}/coefficient
+```
+
+---
+
+## Documentation
+
+La documentation principale du projet se trouve dans :
+
+```text
+docs/report.md
+docs/report.pdf
+```
+
+Les diagrammes UML sont stockés dans :
+
+```text
+docs/assets/
+docs/uml/
+```
+
+Pour générer le PDF avec Docker depuis le dossier `docs` :
+
+```powershell
+docker run --rm -v "${PWD}:/data" -w /data pandoc/latex:latest -f markdown-yaml_metadata_block report.md -o report.pdf --pdf-engine=xelatex -V geometry:margin=1.5cm -V fontsize=10pt
+```
+
+---
+
+## Tests réalisés
+
+Les tests et validations portent principalement sur :
+
+- la compilation du projet ;
+- le lancement de l’application ;
+- la connexion utilisateur ;
+- l’accès aux pages étudiant et enseignant ;
+- la génération des suggestions ISMS ;
+- l’acceptation et le refus des suggestions ;
+- la création de sessions d’étude ;
+- la synchronisation Google Calendar ;
+- la recherche de lieux avec Google Maps ;
+- la génération du planning AWRO ;
+- l’affichage du planning avec FullCalendar ;
+- la replanification des sessions manquées.
+
+---
+
+## Valeur ajoutée du projet
+
+Le projet apporte une valeur ajoutée importante par rapport à une plateforme e-learning classique.
+
+L’ISMS ajoute une dimension collaborative :
+
+- entraide entre étudiants ;
+- matching automatique ;
+- sessions d’étude planifiées ;
+- suivi enseignant ;
+- intégration Google Calendar et Google Maps.
+
+L’AWRO ajoute une dimension organisationnelle et pédagogique :
+
+- planification intelligente ;
+- répétition espacée ;
+- prévention du cramming ;
+- prise en compte des résultats de QCM ;
+- génération automatique de sessions de travail.
+
+Ces fonctionnalités transforment la plateforme en outil d’accompagnement intelligent pour les étudiants.
+
+---
+
+## Limites actuelles
+
+Certaines limites restent présentes :
+
+- certaines fonctionnalités sont encore principalement validées par tests manuels ;
+- les clés Google Calendar et Google Maps doivent être configurées manuellement ;
+- l’intégration Google Calendar dépend d’un compte Google autorisé ;
+- la vérification automatique des conflits Google Calendar peut être améliorée ;
+- la génération AWRO utilise encore certains créneaux par défaut ;
+- l’ISMS propose principalement un matching entre deux étudiants ;
+- les tests automatisés peuvent être renforcés.
+
+---
+
+## Auteurs
+
+- GOUASMI Yassine
+- SAKHO Moussa
+- MEKKIOU Adam
+
+Formation : Master 1 MIAGE  
+Encadrant : Pascal Poizat
+
+---
+
+## Licence
+
+Projet réalisé dans un cadre universitaire.
