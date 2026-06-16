@@ -8,6 +8,7 @@ import org.example.devopslearning.repositories.*;
 import org.example.devopslearning.repositories.UserRepository;
 import org.example.devopslearning.repositories.CoursRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -67,7 +68,7 @@ public class BadgeEngineService {
      * la réévaluation du niveau + des badges.
      * Idempotent : si (student, course, reason, referenceId) existe déjà → ignoré.
      */
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void awardPoints(User student, Cours course, PointReason reason, Long referenceId) {
         // 1. Idempotence — évite le double-comptage
         if (referenceId != null &&

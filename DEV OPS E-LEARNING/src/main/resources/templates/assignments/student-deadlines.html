@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<!-- HEADER -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2 class="mb-0"><i class="bi bi-calendar-x me-2"></i>Mes Deadlines</h2>
+        <p class="text-muted mb-0">Suivez vos devoirs par niveau d'urgence</p>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <a th:href="@{/student/planning}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-calendar3 me-1"></i>Voir le planning
+        </a>
+        <a th:href="@{/student/assignments}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-list-ul me-1"></i>Tous les devoirs
+        </a>
+    </div>
+</div>
+
+<!-- STATS -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center border-danger">
+            <div class="card-body py-3">
+                <i class="bi bi-exclamation-octagon fs-2 text-danger"></i>
+                <h6 class="mt-2 mb-0 text-muted">En retard</h6>
+                <h3 class="text-danger mb-0" th:text="${#lists.size(overdue)}">0</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-danger">
+            <div class="card-body py-3">
+                <i class="bi bi-alarm fs-2 text-danger"></i>
+                <h6 class="mt-2 mb-0 text-muted">Urgentes (&lt; 48h)</h6>
+                <h3 class="text-danger mb-0" th:text="${#lists.size(urgent)}">0</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-warning">
+            <div class="card-body py-3">
+                <i class="bi bi-clock-history fs-2 text-warning"></i>
+                <h6 class="mt-2 mb-0 text-muted">Bient&ocirc;t (&lt; 7j)</h6>
+                <h3 class="text-warning mb-0" th:text="${#lists.size(soon)}">0</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-success">
+            <div class="card-body py-3">
+                <i class="bi bi-check-circle fs-2 text-success"></i>
+                <h6 class="mt-2 mb-0 text-muted">Dans les temps</h6>
+                <h3 class="text-success mb-0" th:text="${#lists.size(ok)}">0</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- EN RETARD -->
+<div th:if="${!#lists.isEmpty(overdue)}" class="card mb-4 border-danger">
+    <div class="card-header bg-danger text-white">
+        <h5 class="mb-0"><i class="bi bi-exclamation-octagon me-2"></i>En retard</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            <div th:each="d : ${overdue}"
+                 class="list-group-item list-group-item-danger border-start border-4 border-danger">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="badge bg-secondary me-2" th:if="${d.course != null}" th:text="${d.course.code}">CODE</span>
+                        <strong th:text="${d.title}">Titre</strong>
+                        <div class="text-muted small mt-1">
+                            <i class="bi bi-calendar-event me-1"></i>
+                            Echeance depassee le
+                            <span th:text="${#temporals.format(d.dueDate, 'dd/MM/yyyy HH:mm')}">--</span>
+                        </div>
+                    </div>
+                    <a th:href="@{/student/assignments/{id}(id=${d.id})}"
+                       class="btn btn-sm btn-danger flex-shrink-0 ms-3">
+                        <i class="bi bi-arrow-right me-1"></i>Voir
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- URGENTES < 48H -->
+<div th:if="${!#lists.isEmpty(urgent)}" class="card mb-4 border-danger">
+    <div class="card-header d-flex align-items-center gap-2" style="background:#fff3cd;">
+        <i class="bi bi-alarm text-danger fs-5"></i>
+        <h5 class="mb-0 text-danger">Urgentes &mdash; moins de 48h</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            <div th:each="d : ${urgent}"
+                 class="list-group-item border-start border-4 border-danger">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="badge bg-secondary me-2" th:if="${d.course != null}" th:text="${d.course.code}">CODE</span>
+                        <strong th:text="${d.title}">Titre</strong>
+                        <div class="text-muted small mt-1">
+                            <i class="bi bi-hourglass-split me-1 text-danger"></i>
+                            <span th:text="${#temporals.format(d.dueDate, 'dd/MM/yyyy HH:mm')}">--</span>
+                            <span class="badge bg-danger ms-2">Urgent !</span>
+                        </div>
+                        <div th:if="${d.description != null and !#strings.isEmpty(d.description)}"
+                             class="text-muted small mt-1"
+                             th:text="${#strings.abbreviate(d.description, 100)}"></div>
+                    </div>
+                    <a th:href="@{/student/assignments/{id}(id=${d.id})}"
+                       class="btn btn-sm btn-danger flex-shrink-0 ms-3">
+                        <i class="bi bi-arrow-right me-1"></i>Rendre
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BIENTOT < 7J -->
+<div th:if="${!#lists.isEmpty(soon)}" class="card mb-4 border-warning">
+    <div class="card-header d-flex align-items-center gap-2" style="background:#fffbea;">
+        <i class="bi bi-clock-history text-warning fs-5"></i>
+        <h5 class="mb-0 text-warning">Bient&ocirc;t &mdash; moins de 7 jours</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            <div th:each="d : ${soon}"
+                 class="list-group-item border-start border-4 border-warning">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="badge bg-secondary me-2" th:if="${d.course != null}" th:text="${d.course.code}">CODE</span>
+                        <strong th:text="${d.title}">Titre</strong>
+                        <div class="text-muted small mt-1">
+                            <i class="bi bi-calendar-event me-1 text-warning"></i>
+                            <span th:text="${#temporals.format(d.dueDate, 'dd/MM/yyyy HH:mm')}">--</span>
+                            <span class="badge bg-warning text-dark ms-2">Cette semaine</span>
+                        </div>
+                        <div th:if="${d.description != null and !#strings.isEmpty(d.description)}"
+                             class="text-muted small mt-1"
+                             th:text="${#strings.abbreviate(d.description, 100)}"></div>
+                    </div>
+                    <a th:href="@{/student/assignments/{id}(id=${d.id})}"
+                       class="btn btn-sm btn-warning flex-shrink-0 ms-3">
+                        <i class="bi bi-arrow-right me-1"></i>Voir
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DANS LES TEMPS -->
+<div th:if="${!#lists.isEmpty(ok)}" class="card mb-4 border-success">
+    <div class="card-header d-flex align-items-center gap-2" style="background:#f0fff4;">
+        <i class="bi bi-check-circle text-success fs-5"></i>
+        <h5 class="mb-0 text-success">Dans les temps</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            <div th:each="d : ${ok}"
+                 class="list-group-item border-start border-4 border-success">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="badge bg-secondary me-2" th:if="${d.course != null}" th:text="${d.course.code}">CODE</span>
+                        <span th:text="${d.title}">Titre</span>
+                        <div class="text-muted small mt-1">
+                            <i class="bi bi-calendar-event me-1 text-success"></i>
+                            <span th:text="${#temporals.format(d.dueDate, 'dd/MM/yyyy HH:mm')}">--</span>
+                        </div>
+                    </div>
+                    <a th:href="@{/student/assignments/{id}(id=${d.id})}"
+                       class="btn btn-sm btn-outline-success flex-shrink-0 ms-3">
+                        <i class="bi bi-arrow-right me-1"></i>Voir
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TOUT EST RENDU -->
+<div th:if="${#lists.isEmpty(overdue) and #lists.isEmpty(urgent) and #lists.isEmpty(soon) and #lists.isEmpty(ok)}"
+     class="text-center py-5">
+    <i class="bi bi-patch-check fs-1 text-success d-block mb-3"></i>
+    <h5 class="text-success">Bravo, tout est a jour !</h5>
+    <p class="text-muted">Aucun devoir en attente pour le moment.</p>
+    <a th:href="@{/student/assignments}" class="btn btn-outline-primary mt-2">
+        <i class="bi bi-list-ul me-1"></i>Voir l'historique complet
+    </a>
+</div>
+
+</body>
+</html>

@@ -2,6 +2,7 @@ package org.example.devopslearning.controllers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.devopslearning.entities.*;
 import org.example.devopslearning.repositories.TeacherClassRepository;
 import org.example.devopslearning.services.CoursService;
@@ -13,17 +14,11 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.math.BigDecimal;
-import java.util.Map;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-/**
- * ✅ CONTRÔLEUR QCM ENSEIGNANT - 100% FONCTIONNEL
- */
+@Slf4j
 @Controller
 @RequestMapping("/teacher/qcm")
 @RequiredArgsConstructor
@@ -33,6 +28,9 @@ public class TeacherQcmController {
     private final CoursService coursService;
     private final UserService userService;
     private final TeacherClassRepository teacherClassRepository;
+    private final org.example.devopslearning.repositories.ChapterRepository chapterRepository;
+    private final org.example.devopslearning.repositories.FailedNotionRepository failedNotionRepository;
+    private final org.example.devopslearning.repositories.QcmRepository qcmRepository;
 
     // ========================================
     // PAGES PRINCIPALES
@@ -71,17 +69,21 @@ public class TeacherQcmController {
     @GetMapping("/new")
     public String createQcmForm(Authentication auth, Model model) {
         User enseignant = userService.findByEmail(auth.getName());
+        List<org.example.devopslearning.entities.Cours> courses = coursService.getCoursesByTeacher(enseignant);
 
-        // Récupérer les cours de l'enseignant
-        model.addAttribute("courses", coursService.getCoursesByTeacher(enseignant));
+        model.addAttribute("courses", courses);
 
-        // ⭐ CORRECTION : Récupérer uniquement les classes de l'enseignant
         List<TeacherClass> teacherClasses = teacherClassRepository.findByTeacherId(enseignant.getId());
         List<AcademicClass> classesEnseignant = teacherClasses.stream()
                 .map(TeacherClass::getClasse)
                 .toList();
-
         model.addAttribute("classes", classesEnseignant);
+
+        // Chapitres de tous les cours du prof
+        List<org.example.devopslearning.entities.Chapter> allChapters = courses.stream()
+                .flatMap(c -> chapterRepository.findByCourseIdOrderByOrdreAsc(c.getId()).stream())
+                .collect(java.util.stream.Collectors.toList());
+        model.addAttribute("allChapters", allChapters);
         model.addAttribute("qcm", new Qcm());
 
         return "qcm/create";
@@ -104,13 +106,16 @@ public class TeacherQcmController {
             }
 
             List<QcmQuestion> questions = qcmService.getQuestionsByQcm(qcmId);
-            for (QcmQuestion question : questions) {
-                question.setOptions(qcmService.getOptionsByQuestion(question.getId()));
-            }
+            List<org.example.devopslearning.entities.Cours> courses = coursService.getCoursesByTeacher(enseignant);
+
+            List<org.example.devopslearning.entities.Chapter> allChapters = courses.stream()
+                    .flatMap(c -> chapterRepository.findByCourseIdOrderByOrdreAsc(c.getId()).stream())
+                    .collect(java.util.stream.Collectors.toList());
 
             model.addAttribute("qcm", qcm);
             model.addAttribute("questions", questions);
-            model.addAttribute("courses", coursService.getCoursesByTeacher(enseignant));
+            model.addAttribute("courses", courses);
+            model.addAttribute("allChapters", allChapters);
 
             return "qcm/edit";
 
@@ -149,6 +154,35 @@ public class TeacherQcmController {
         }
     }
 
+    @GetMapping("/{qcmId}/notions")
+    public String notionBreakdown(
+            @PathVariable Long qcmId,
+            Authentication auth,
+            Model model,
+            RedirectAttributes ra) {
+        try {
+            User enseignant = userService.findByEmail(auth.getName());
+            Qcm qcm = qcmService.getQcmById(qcmId);
+
+            if (!qcm.getCreeePar().getId().equals(enseignant.getId())) {
+                ra.addFlashAttribute("error", "Accès non autorisé");
+                return "redirect:/teacher/qcm";
+            }
+
+            List<Object[]> notionStats = failedNotionRepository.countFailsByNotionForQcm(qcmId);
+            long totalAttempts = qcm.getQuestions().isEmpty() ? 1 :
+                    failedNotionRepository.countFailsByNotionForQcm(qcmId).size();
+
+            model.addAttribute("qcm", qcm);
+            model.addAttribute("notionStats", notionStats);
+
+            return "qcm/teacher-qcm-notions";
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "Erreur : " + e.getMessage());
+            return "redirect:/teacher/qcm";
+        }
+    }
+
     // ========================================
     // ACTIONS CRUD
     // ========================================
@@ -162,6 +196,7 @@ public class TeacherQcmController {
             @RequestParam String titre,
             @RequestParam(required = false) String description,
             @RequestParam Long courseId,
+            @RequestParam(required = false) Long chapterId,
             @RequestParam(required = false) Integer limiteTempsMinutes,
             @RequestParam(required = false) Integer tentativesMax,
             @RequestParam(required = false, defaultValue = "false") Boolean publie,
@@ -177,7 +212,6 @@ public class TeacherQcmController {
                 return "redirect:/teacher/qcm/new";
             }
 
-            // ✅ Créer le QCM de base (sans questions)
             Qcm qcm = new Qcm();
             qcm.setTitre(titre);
             qcm.setDescription(description);
@@ -185,6 +219,10 @@ public class TeacherQcmController {
             qcm.setLimiteTempsMinutes(limiteTempsMinutes);
             qcm.setTentativesMax(tentativesMax);
             qcm.setPublie(publie != null ? publie : false);
+            if (chapterId != null) {
+                org.example.devopslearning.entities.Chapter chapter = chapterRepository.findById(chapterId).orElse(null);
+                qcm.setChapter(chapter);
+            }
 
             Qcm savedQcm = qcmService.createQcm(qcm, enseignant.getId());
 
@@ -203,6 +241,7 @@ public class TeacherQcmController {
             @RequestParam String titre,
             @RequestParam(required = false) String description,
             @RequestParam Long courseId,
+            @RequestParam(required = false) Long chapterId,
             @RequestParam(required = false) Integer limiteTempsMinutes,
             @RequestParam(required = false) Integer tentativesMax,
             @RequestParam(required = false, defaultValue = "false") Boolean publie,
@@ -232,6 +271,9 @@ public class TeacherQcmController {
             qcm.setLimiteTempsMinutes(limiteTempsMinutes);
             qcm.setTentativesMax(tentativesMax);
             qcm.setPublie(publie != null ? publie : false);
+            if (chapterId != null) {
+                qcm.setChapter(chapterRepository.findById(chapterId).orElse(null));
+            }
 
             qcmService.updateQcm(qcmId, qcm);
 
@@ -449,9 +491,6 @@ public class TeacherQcmController {
             }
 
             List<QcmQuestion> questions = qcmService.getQuestionsByQcm(qcmId);
-            for (QcmQuestion question : questions) {
-                question.setOptions(qcmService.getOptionsByQuestion(question.getId()));
-            }
 
             return ResponseEntity.ok(questions);
 
@@ -562,8 +601,7 @@ public class TeacherQcmController {
                             "QCM créé avec succès avec " + questionsData.size() + " question(s) !");
 
                 } catch (Exception e) {
-                    System.err.println("Erreur lors de l'ajout des questions : " + e.getMessage());
-                    e.printStackTrace();
+                    log.error("Erreur lors de l'ajout des questions", e);
                     redirectAttributes.addFlashAttribute("warning",
                             "QCM créé mais erreur lors de l'ajout des questions : " + e.getMessage());
                 }
@@ -574,7 +612,7 @@ public class TeacherQcmController {
             return "redirect:/teacher/qcm/" + savedQcm.getId() + "/edit";
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Erreur lors de la création du QCM", e);
             redirectAttributes.addFlashAttribute("error", "Erreur lors de la création : " + e.getMessage());
             return "redirect:/teacher/qcm/new";
         }

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<!-- HEADER -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a th:href="@{/teacher/chapters/stats}">Suivi Chapitres</a></li>
+                <li class="breadcrumb-item active" th:text="${course.code}">CODE</li>
+            </ol>
+        </nav>
+        <h2 class="mb-0">
+            <i class="bi bi-bar-chart-line me-2 text-primary"></i>
+            <span th:text="${course.title}">Titre</span>
+        </h2>
+        <p class="text-muted mb-0">Progression des étudiants par chapitre</p>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <a th:href="@{|/teacher/courses/${course.id}/chapters|}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-journals me-1"></i>Gérer les chapitres
+        </a>
+        <a th:href="@{/teacher/chapters/stats}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Changer de cours
+        </a>
+    </div>
+</div>
+
+<!-- ALERTES -->
+<div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <span th:text="${error}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<!-- STATS GLOBALES -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center border-primary">
+            <div class="card-body">
+                <i class="bi bi-journals fs-2 text-primary"></i>
+                <h6 class="mt-2 mb-0 text-muted">Chapitres</h6>
+                <h4 class="text-primary mb-0" th:text="${stats != null ? #lists.size(stats) : 0}">0</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-danger">
+            <div class="card-body">
+                <i class="bi bi-exclamation-triangle fs-2 text-danger"></i>
+                <h6 class="mt-2 mb-0 text-muted">Chapitres en difficulté</h6>
+                <h4 class="text-danger mb-0" th:text="${weakChapters}">0</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-success">
+            <div class="card-body">
+                <i class="bi bi-person-check fs-2 text-success"></i>
+                <h6 class="mt-2 mb-0 text-muted">Étudiants actifs (total)</h6>
+                <h4 class="text-success mb-0">
+                    <span th:if="${stats != null && !#lists.isEmpty(stats)}"
+                          th:text="${stats[0].totalStudents}">0</span>
+                    <span th:unless="${stats != null && !#lists.isEmpty(stats)}">0</span>
+                </h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-warning">
+            <div class="card-body">
+                <i class="bi bi-trophy fs-2 text-warning"></i>
+                <h6 class="mt-2 mb-0 text-muted">Cours lié au QCM</h6>
+                <a th:href="@{|/teacher/qcm?courseId=${course.id}|}" class="btn btn-sm btn-outline-warning mt-2">
+                    Voir les QCM
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TABLEAU DES CHAPITRES -->
+<div th:if="${stats == null || #lists.isEmpty(stats)}" class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-journals fs-1 text-muted d-block mb-3"></i>
+        <h5 class="text-muted">Aucun chapitre créé pour ce cours</h5>
+        <a th:href="@{|/teacher/courses/${course.id}/chapters|}" class="btn btn-primary mt-2">
+            <i class="bi bi-plus me-1"></i>Créer des chapitres
+        </a>
+    </div>
+</div>
+
+<div th:unless="${stats == null || #lists.isEmpty(stats)}" class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-table me-2"></i>Détail par chapitre</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Chapitre</th>
+                        <th>Coeff.</th>
+                        <th style="min-width:120px;">Complétion</th>
+                        <th style="min-width:120px;">Maîtrise moy.</th>
+                        <th>Étudiants</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="stat, iter : ${stats}"
+                        th:classappend="${stat.avgMasteryPercent < 50 && stat.totalStudents > 0} ? 'table-danger bg-opacity-25' : ''">
+                        <td class="text-muted fw-semibold" th:text="${iter.index + 1}">1</td>
+                        <td>
+                            <div class="fw-semibold" th:text="${stat.chapter.title}">Titre</div>
+                            <small class="text-muted"
+                                   th:if="${stat.chapter.notionsCles != null && !#strings.isEmpty(stat.chapter.notionsCles)}"
+                                   th:text="${#strings.abbreviate(stat.chapter.notionsCles, 60)}">notions</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border"
+                                  th:text="${#numbers.formatDecimal(stat.chapter.coefficient, 1, 1)}">0.5</span>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height:8px;">
+                                    <div class="progress-bar bg-success" role="progressbar"
+                                         th:style="'width:' + ${stat.completionPercent} + '%'"
+                                         aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <small class="fw-semibold text-nowrap"
+                                       th:text="${stat.completedCount} + '/' + ${stat.totalStudents}">0/0</small>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height:8px;">
+                                    <div class="progress-bar" role="progressbar"
+                                         th:classappend="${stat.avgMasteryPercent >= 70} ? 'bg-success' : (${stat.avgMasteryPercent >= 40} ? 'bg-warning' : 'bg-danger')"
+                                         th:style="'width:' + ${stat.avgMasteryPercent} + '%'"
+                                         aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <small class="fw-semibold text-nowrap"
+                                       th:text="${stat.avgMasteryPercent} + '%'">0%</small>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-secondary" th:text="${stat.totalStudents}">0</span>
+                        </td>
+                        <td>
+                            <span th:if="${stat.avgMasteryPercent >= 70 || stat.totalStudents == 0}"
+                                  class="badge bg-success">
+                                <i class="bi bi-check-circle me-1"></i>OK
+                            </span>
+                            <span th:if="${stat.avgMasteryPercent < 70 && stat.avgMasteryPercent >= 40 && stat.totalStudents > 0}"
+                                  class="badge bg-warning text-dark">
+                                <i class="bi bi-exclamation me-1"></i>Moyen
+                            </span>
+                            <span th:if="${stat.avgMasteryPercent < 40 && stat.totalStudents > 0}"
+                                  class="badge bg-danger">
+                                <i class="bi bi-exclamation-triangle me-1"></i>En difficulté
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

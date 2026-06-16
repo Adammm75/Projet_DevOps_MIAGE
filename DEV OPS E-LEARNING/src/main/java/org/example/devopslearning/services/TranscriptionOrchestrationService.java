@@ -6,6 +6,7 @@ import org.example.devopslearning.entities.CourseRessource;
 import org.example.devopslearning.repositories.CoursRepository;
 import org.example.devopslearning.repositories.CourseResourceRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
 
+@Slf4j
 @Service
 public class TranscriptionOrchestrationService {
 
@@ -64,7 +66,7 @@ public class TranscriptionOrchestrationService {
                     String s3Audio = s3Service.upload(audioStream, audioKey);
                     r.setS3AudioUrl(s3Audio); // ✅ Utilise s3AudioUrl au lieu de s3audio_url
                 } catch (Exception e) {
-                    System.err.println("Erreur upload audio S3: " + e.getMessage());
+                    log.warn("Erreur upload audio S3", e);
                 }
             }
 
@@ -74,7 +76,7 @@ public class TranscriptionOrchestrationService {
                 try {
                     transcriptText = downloadUrlAsString(p.getTranscriptUrl());
                 } catch (Exception e) {
-                    System.err.println("Erreur téléchargement transcription: " + e.getMessage());
+                    log.warn("Erreur téléchargement transcription", e);
                 }
             }
 
@@ -87,7 +89,7 @@ public class TranscriptionOrchestrationService {
                             new ByteArrayInputStream(transcriptText.getBytes(StandardCharsets.UTF_8)),
                             transcriptKey);
                 } catch (Exception e) {
-                    System.err.println("Erreur upload transcription S3: " + e.getMessage());
+                    log.warn("Erreur upload transcription S3", e);
                 }
 
                 try {
@@ -96,7 +98,7 @@ public class TranscriptionOrchestrationService {
                     r.setKeywords(null);
                     r.setStructureJson(null);
                 } catch (Exception e) {
-                    System.err.println("Erreur génération résumé OpenAI: " + e.getMessage());
+                    log.warn("Erreur génération résumé OpenAI", e);
                     r.setSummary("Erreur lors de la génération du résumé");
                 }
             }
@@ -104,11 +106,10 @@ public class TranscriptionOrchestrationService {
             // 7. Sauvegarder la ressource finale
             resourceRepository.save(r);
 
-            System.out.println("✅ Ressource traitée avec succès - ID: " + r.getId());
+            log.info("Ressource traitée avec succès id={}", r.getId());
 
         } catch (Exception ex) {
-            System.err.println("❌ Erreur processing webhook: " + ex.getMessage());
-            ex.printStackTrace();
+            log.error("Erreur processing webhook", ex);
             throw new RuntimeException("Erreur processing webhook", ex);
         }
     }

@@ -1,6 +1,7 @@
 package org.example.devopslearning.controllers;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.devopslearning.entities.Cours;
 import org.example.devopslearning.entities.User;
 import org.example.devopslearning.enums.CollaborationPlaceMode;
@@ -32,6 +33,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
 
+@Slf4j
 @Controller
 @RequiredArgsConstructor
 @RequestMapping("/student/collaboration")
@@ -130,7 +132,7 @@ public class StudentCollaborationController {
         model.addAttribute("googleCalendarEnabled", googleIntegrationProperties.isCalendarEnabled());
         model.addAttribute("googleCalendarConnected", googleCalendarOAuthService.isConnected(student));
 
-        System.out.println("GOOGLE CALENDAR ENABLED = " + googleIntegrationProperties.isCalendarEnabled());
+        log.debug("Google Calendar enabled={}", googleIntegrationProperties.isCalendarEnabled());
 
         return "student/collaboration/index";
     }

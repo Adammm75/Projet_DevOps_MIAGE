@@ -13,6 +13,191 @@
     </div>
 </div>
 
+<!-- ALERTES PLANNING -->
+<div th:if="${missedSessionsCount != null && missedSessionsCount > 0}"
+     class="alert alert-warning alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+    <div>
+        <strong>Sessions manquées :</strong>
+        Vous avez <strong th:text="${missedSessionsCount}">0</strong> session(s) planifiée(s) non réalisée(s).
+        <a th:href="@{/student/planning}" class="alert-link ms-1">Voir le planning</a>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<!-- RACCOURCIS RAPIDES -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <a th:href="@{/student/planning}" class="text-decoration-none">
+            <div class="card border-primary h-100">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <i class="bi bi-calendar3 fs-2 text-primary flex-shrink-0"></i>
+                    <div>
+                        <h6 class="mb-0 text-dark">Mon Planning</h6>
+                        <small class="text-muted">
+                            <span th:if="${thisWeekCount != null && thisWeekCount > 0}"
+                                  th:text="${thisWeekCount} + ' session(s) cette semaine'"></span>
+                            <span th:unless="${thisWeekCount != null && thisWeekCount > 0}">Calendrier sessions &amp; deadlines</span>
+                        </small>
+                    </div>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a th:href="@{/student/deadlines}" class="text-decoration-none">
+            <div class="card border-danger h-100">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <i class="bi bi-calendar-x fs-2 text-danger flex-shrink-0"></i>
+                    <div>
+                        <h6 class="mb-0 text-dark">Mes Deadlines</h6>
+                        <small class="text-muted">Devoirs classés par urgence</small>
+                    </div>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a th:href="@{/student/courses}" class="text-decoration-none">
+            <div class="card border-success h-100">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <i class="bi bi-journals fs-2 text-success flex-shrink-0"></i>
+                    <div>
+                        <h6 class="mb-0 text-dark">Mes Chapitres</h6>
+                        <small class="text-muted">Progression par module</small>
+                    </div>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- EXAMENS À VENIR (7 jours) -->
+<div th:if="${upcomingExams != null && !#lists.isEmpty(upcomingExams)}"
+     class="card mb-4 border-0 shadow-sm">
+    <div class="card-header d-flex align-items-center justify-content-between py-3"
+         style="background:linear-gradient(135deg,#fff3cd,#fff);">
+        <h5 class="mb-0 fw-bold">
+            <i class="bi bi-mortarboard-fill me-2 text-warning"></i>Examens à venir
+            <span class="badge bg-warning text-dark ms-2"
+                  th:text="${#lists.size(upcomingExams)} + ' dans 7 jours'"></span>
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            <div th:each="exam : ${upcomingExams}"
+                 class="list-group-item d-flex align-items-center gap-3 px-4 py-3">
+                <div class="rounded-circle bg-warning bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width:42px;height:42px;">
+                    <i class="bi bi-journal-text text-warning fs-5"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold" th:text="${exam.title}">Examen</div>
+                    <small class="text-muted">
+                        <span class="badge bg-secondary me-1" th:text="${exam.course.code}">CODE</span>
+                        <i class="bi bi-calendar3 me-1"></i>
+                        <span th:text="${#temporals.format(exam.dateExam, 'EEEE dd MMMM à HH:mm', new java.util.Locale('fr'))}">date</span>
+                        <span th:if="${exam.durationMinutes != null}">
+                            &mdash; <i class="bi bi-clock me-1"></i>
+                            <span th:text="${exam.durationMinutes} + ' min'"></span>
+                        </span>
+                    </small>
+                </div>
+                <span th:with="isImminent=${exam.dateExam.isBefore(#temporals.createNow().plusDays(2))}"
+                      class="badge rounded-pill"
+                      th:classappend="${isImminent} ? 'bg-danger' : 'bg-warning text-dark'"
+                      th:text="${isImminent} ? 'Imminent !' : 'À venir'">
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- GOOGLE CALENDAR & DEADLINES URGENTES -->
+<div class="row g-3 mb-4">
+    <div th:class="${urgentDeadlinesCount != null && urgentDeadlinesCount > 0} ? 'col-md-6' : 'col-12'">
+        <div class="card border-0 shadow-sm h-100"
+             th:classappend="${googleCalendarConnected} ? 'border-success border-start border-4' : 'border-secondary border-start border-4'">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                     th:classappend="${googleCalendarConnected} ? 'bg-success bg-opacity-10' : 'bg-secondary bg-opacity-10'"
+                     style="width:46px;height:46px;">
+                    <i class="bi bi-google fs-4"
+                       th:classappend="${googleCalendarConnected} ? 'text-success' : 'text-secondary'"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold"
+                         th:text="${googleCalendarConnected} ? 'Google Calendar connecté' : 'Connecter Google Calendar'">
+                        Google Calendar
+                    </div>
+                    <small class="text-muted"
+                           th:text="${googleCalendarConnected}
+                               ? 'Vos sessions sont synchronisées automatiquement'
+                               : 'Synchronisez votre planning avec Google Calendar'">
+                    </small>
+                </div>
+                <a th:if="${!googleCalendarConnected}"
+                   th:href="@{/student/collaboration/google/connect}"
+                   class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-link-45deg me-1"></i>Connecter
+                </a>
+                <span th:if="${googleCalendarConnected}" class="badge bg-success rounded-pill">
+                    <i class="bi bi-check-circle me-1"></i>Actif
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6" th:if="${urgentDeadlinesCount != null && urgentDeadlinesCount > 0}">
+        <div class="card border-0 shadow-sm h-100 border-danger border-start border-4">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width:46px;height:46px;">
+                    <i class="bi bi-alarm-fill text-danger fs-4"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold text-danger">
+                        <span th:text="${urgentDeadlinesCount}">0</span> devoir(s) à rendre dans 48h !
+                    </div>
+                    <small class="text-muted">Attention, des échéances arrivent très bientôt.</small>
+                </div>
+                <a th:href="@{/student/deadlines}" class="btn btn-sm btn-danger">
+                    <i class="bi bi-eye me-1"></i>Voir
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PROCHAINE SESSION -->
+<div th:if="${nextSession != null}" class="card mb-4 border-0 shadow-sm border-start border-4 border-primary">
+    <div class="card-body py-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:46px;height:46px;">
+                <i class="bi bi-calendar-check text-primary fs-5"></i>
+            </div>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">Prochaine session</div>
+                <small class="text-muted">
+                    <i class="bi bi-clock me-1"></i>
+                    <span th:text="${#temporals.format(nextSession.scheduledFor, 'EEEE dd MMMM yyyy à HH:mm', new java.util.Locale('fr'))}">date</span>
+                    &mdash;
+                    <span th:if="${nextSession.course != null}" th:text="${nextSession.course.code}">CODE</span>
+                    <span th:if="${nextSession.chapter != null}">
+                        — <span th:text="${nextSession.chapter.title}">chapitre</span>
+                    </span>
+                </small>
+            </div>
+            <a th:href="@{/student/planning}" class="btn btn-sm btn-primary">
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
 <!-- Stats Cards -->
 <div class="row g-3 mb-4">
     <div class="col-md-3">
@@ -125,6 +310,55 @@
                             </div>
                             <div class="text-end">
                                 <i class="bi bi-chevron-right"></i>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chapitres à réviser -->
+        <div class="card mt-4"
+             th:if="${lowMasteryChapters != null && !#lists.isEmpty(lowMasteryChapters)}">
+            <div class="card-header d-flex align-items-center gap-2 py-3"
+                 style="background:linear-gradient(135deg,#ffecd2,#fff);">
+                <i class="bi bi-lightning-fill text-warning fs-5"></i>
+                <h5 class="mb-0 fw-bold">Chapitres à réviser en priorité</h5>
+                <span class="badge bg-warning text-dark ms-auto"
+                      th:text="${#lists.size(lowMasteryChapters)} + ' chapitre(s)'"></span>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    <a th:each="cp : ${lowMasteryChapters}"
+                       th:href="@{|/student/courses/${cp.chapter.course.id}|}"
+                       class="list-group-item list-group-item-action px-4 py-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                 th:classappend="${cp.masteryLevel < 0.25} ? 'bg-danger bg-opacity-10' : 'bg-warning bg-opacity-15'"
+                                 style="width:38px;height:38px;">
+                                <i class="bi bi-book-half"
+                                   th:classappend="${cp.masteryLevel < 0.25} ? 'text-danger' : 'text-warning'"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="badge bg-secondary"
+                                          th:text="${cp.chapter.course.code}">CODE</span>
+                                    <span class="fw-semibold"
+                                          th:text="${cp.chapter.title}">Chapitre</span>
+                                </div>
+                                <div class="progress" style="height:5px;">
+                                    <div class="progress-bar"
+                                         th:classappend="${cp.masteryLevel < 0.25} ? 'bg-danger' : 'bg-warning'"
+                                         role="progressbar"
+                                         th:style="'width:' + ${#numbers.formatDecimal(cp.masteryLevel * 100, 1, 0)} + '%'"
+                                         aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                            <div class="text-end flex-shrink-0">
+                                <span class="badge rounded-pill"
+                                      th:classappend="${cp.masteryLevel < 0.25} ? 'bg-danger' : 'bg-warning text-dark'"
+                                      th:text="${#numbers.formatDecimal(cp.masteryLevel * 100, 1, 0)} + '%'">0%</span>
+                                <div><small class="text-muted">maîtrise</small></div>
                             </div>
                         </div>
                     </a>

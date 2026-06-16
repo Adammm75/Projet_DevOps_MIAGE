@@ -1,17 +1,24 @@
 package org.example.devopslearning.services;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.devopslearning.entities.*;
+import org.example.devopslearning.enums.CollaborationMode;
+import org.example.devopslearning.enums.CollaborationPlaceMode;
+import org.example.devopslearning.enums.CollaborationSessionStatus;
+import org.example.devopslearning.enums.SessionType;
 import org.example.devopslearning.repositories.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class StudentQcmService {
@@ -26,7 +33,11 @@ public class StudentQcmService {
     private final QcmOptionRepository optionRepository;
     private final BadgeEngineService badgeEngineService;
     private final CoursRepository coursRepository;
-    private final CourseEnrollmentRepository courseEnrollmentRepository; // ✅ AJOUTÉ
+    private final CourseEnrollmentRepository courseEnrollmentRepository;
+    private final org.example.devopslearning.repositories.FailedNotionRepository failedNotionRepository;
+    private final ChapterProgressService chapterProgressService;
+    private final StudySessionRepository studySessionRepository;
+    private final NotificationRepository notificationRepository;
 
     /**
      * Récupère les QCM disponibles pour un étudiant.
@@ -53,7 +64,15 @@ public class StudentQcmService {
                 .distinct()
                 .collect(Collectors.toList());
 
-        // Fusionner sans doublons
+        // SOURCE 3 : via les affectations directes aux classes (table qcm_classes)
+        List<Qcm> qcmsViaQcmClasses = inscriptions.stream()
+                .map(i -> i.getClasse().getId())
+                .flatMap(classeId -> qcmClassRepository.findPublishedQcmsByClasseId(classeId).stream())
+                .map(QcmClass::getQcm)
+                .distinct()
+                .collect(Collectors.toList());
+
+        // Fusionner sans doublons les cours IDs (sources 1 + 2)
         List<Long> tousLesCoursIds = new ArrayList<>(coursIdsViaClasses);
         for (Long id : coursIdsViaEnrollments) {
             if (!tousLesCoursIds.contains(id)) {
@@ -61,21 +80,26 @@ public class StudentQcmService {
             }
         }
 
-        System.out.println("🔍 DEBUG étudiant " + studentId
-                + " → cours via classes: " + coursIdsViaClasses.size()
-                + ", cours via enrollments: " + coursIdsViaEnrollments.size()
-                + ", total: " + tousLesCoursIds.size());
+        log.debug("Étudiant id={} — cours via classes: {}, via enrollments: {}, total: {}, qcm via classes: {}",
+                studentId, coursIdsViaClasses.size(), coursIdsViaEnrollments.size(),
+                tousLesCoursIds.size(), qcmsViaQcmClasses.size());
 
-        if (tousLesCoursIds.isEmpty()) {
-            return List.of();
+        // QCMs via les cours (sources 1 + 2)
+        List<Qcm> qcms = new ArrayList<>();
+        if (!tousLesCoursIds.isEmpty()) {
+            qcms.addAll(tousLesCoursIds.stream()
+                    .flatMap(coursId -> qcmRepository.findByCoursIdAndPublie(coursId, true).stream())
+                    .collect(Collectors.toList()));
         }
 
-        List<Qcm> qcms = tousLesCoursIds.stream()
-                .flatMap(coursId -> qcmRepository.findByCoursIdAndPublie(coursId, true).stream())
-                .distinct()
-                .collect(Collectors.toList());
+        // Fusionner avec les QCMs directement affectés aux classes (source 3)
+        for (Qcm q : qcmsViaQcmClasses) {
+            if (qcms.stream().noneMatch(existing -> existing.getId().equals(q.getId()))) {
+                qcms.add(q);
+            }
+        }
 
-        System.out.println("🔍 DEBUG - QCM publiés trouvés : " + qcms.size());
+        log.debug("QCM publiés trouvés: {}", qcms.size());
 
         return qcms;
     }
@@ -147,14 +171,74 @@ public class StudentQcmService {
         t.setScoreMax(scoreMax);
         tentativeRepository.save(t);
 
+        // Sauvegarder les notions ratées
         try {
-            boolean success = scoreMax.compareTo(java.math.BigDecimal.ZERO) > 0
-                    && score.divide(scoreMax, 2, java.math.RoundingMode.HALF_UP)
-                    .compareTo(new java.math.BigDecimal("0.50")) >= 0;
-            if (success && t.getQcm() != null && t.getQcm().getCours() != null) {
+            org.example.devopslearning.entities.Chapter chapter =
+                    (t.getQcm() != null) ? t.getQcm().getChapter() : null;
+            for (QcmRepons r : reponses) {
+                if (r.getOptionChoisie() != null && !Boolean.TRUE.equals(r.getOptionChoisie().getEstCorrecte())) {
+                    org.example.devopslearning.entities.FailedNotion fn = new org.example.devopslearning.entities.FailedNotion();
+                    fn.setTentative(t);
+                    fn.setStudent(t.getEtudiant());
+                    fn.setChapter(chapter);
+                    String notion = r.getQuestion().getTexteQuestion();
+                    fn.setNotion(notion.length() > 200 ? notion.substring(0, 200) : notion);
+                    failedNotionRepository.save(fn);
+                }
+            }
+        } catch (Exception ignored) {}
+
+        // Mettre à jour la maîtrise du chapitre si lié
+        try {
+            if (t.getQcm() != null && t.getQcm().getChapter() != null
+                    && scoreMax.compareTo(java.math.BigDecimal.ZERO) > 0) {
+                double ratio = score.divide(scoreMax, 4, java.math.RoundingMode.HALF_UP).doubleValue();
+                chapterProgressService.updateMastery(t.getEtudiant(), t.getQcm().getChapter().getId(), ratio);
+            }
+        } catch (Exception ignored) {}
+
+        boolean passed = scoreMax.compareTo(java.math.BigDecimal.ZERO) > 0
+                && score.divide(scoreMax, 2, java.math.RoundingMode.HALF_UP)
+                .compareTo(new java.math.BigDecimal("0.50")) >= 0;
+
+        try {
+            if (passed && t.getQcm() != null && t.getQcm().getCours() != null) {
                 badgeEngineService.awardPoints(t.getEtudiant(), t.getQcm().getCours(), PointTransaction.PointReason.QCM_SUCCESS, t.getId());
             }
         } catch (Exception ignored) {}
+
+        // Score < 50% → session de révision urgente solo dans 2h
+        if (!passed && t.getQcm() != null && t.getQcm().getCours() != null) {
+            try {
+                Cours cours = t.getQcm().getCours();
+                StudySession urgentSession = new StudySession();
+                urgentSession.setStudentA(t.getEtudiant());
+                urgentSession.setCourse(cours);
+                urgentSession.setChapter(t.getQcm().getChapter());
+                urgentSession.setMode(CollaborationMode.FLASH_SESSION);
+                urgentSession.setPlaceMode(CollaborationPlaceMode.REMOTE);
+                urgentSession.setType(SessionType.MICRO);
+                urgentSession.setScheduledFor(LocalDateTime.now().plusHours(2));
+                urgentSession.setDurationMinutes(30);
+                urgentSession.setSoloRevision(true);
+                urgentSession.setStatus(CollaborationSessionStatus.PLANNED);
+                String chapterTitle = t.getQcm().getChapter() != null
+                        ? t.getQcm().getChapter().getTitle() : null;
+                urgentSession.setLearningObjective(chapterTitle != null
+                        ? "Révision urgente — " + chapterTitle
+                        : "Révision urgente (score < 50%)");
+                studySessionRepository.save(urgentSession);
+
+                notificationRepository.save(Notification.builder()
+                        .user(t.getEtudiant())
+                        .type("REVISION_URGENTE")
+                        .title("Révision urgente planifiée")
+                        .content("Votre score est inférieur à 50%. Une session de révision solo a été planifiée dans 2h"
+                                + (chapterTitle != null ? " pour \"" + chapterTitle + "\"" : "") + ".")
+                        .isRead(false)
+                        .build());
+            } catch (Exception ignored) {}
+        }
     }
 
     public List<QcmRepons> getResponses(Long attemptId) {

@@ -39,7 +39,7 @@ public class QcmTentative {
     private User etudiant;
 
     @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "date_debut", nullable = false)
     private Instant dateDebut;
 

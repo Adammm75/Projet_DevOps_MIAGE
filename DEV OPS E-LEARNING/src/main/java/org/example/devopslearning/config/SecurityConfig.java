@@ -23,25 +23,17 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
 
                 .authorizeHttpRequests(auth -> auth
-                        // ✅ RÈGLE 1 : APIs publiques (tes endpoints de test)
-                        .requestMatchers("/api/inactivity/**").permitAll()
-                        .requestMatchers("/api/activity/**").permitAll()
-                        .requestMatchers("/api/v1/audio/upload").permitAll()
+                        // Endpoints publics stricts
                         .requestMatchers("/api/auth/**").permitAll()
-
-                        .requestMatchers("/api/progress/**").permitAll()
-
-                        .requestMatchers("/api/student/**").permitAll()
-                        // Pages publiques
+                        .requestMatchers("/api/inactivity/webhook").permitAll()
                         .requestMatchers("/", "/login", "/register", "/css/**", "/js/**", "/images/**").permitAll()
-                        .requestMatchers("/api/v1/audio/upload").permitAll()
 
                         // Accès par rôle
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/teacher/**").hasRole("TEACHER")
                         .requestMatchers("/student/**").hasRole("STUDENT")
 
-                        // ✅ AJOUT : progression accessible aux étudiants et enseignants
+                        // Progression accessible aux étudiants et enseignants
                         .requestMatchers("/progression/student/**").hasRole("STUDENT")
                         .requestMatchers("/progression/teacher/**").hasRole("TEACHER")
 

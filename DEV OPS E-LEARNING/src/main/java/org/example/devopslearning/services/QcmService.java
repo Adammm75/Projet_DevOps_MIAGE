@@ -55,6 +55,8 @@ public class QcmService {
         qcm.setLimiteTempsMinutes(qcmData.getLimiteTempsMinutes());
         qcm.setTentativesMax(qcmData.getTentativesMax());
         qcm.setPublie(qcmData.getPublie());
+        if (qcmData.getCours() != null) qcm.setCours(qcmData.getCours());
+        qcm.setChapter(qcmData.getChapter());
 
         return qcmRepository.save(qcm);
     }
@@ -218,14 +220,11 @@ public class QcmService {
     }
 
     public long countTentatives(Long qcmId) {
-        return tentativeRepository.findAll().stream()
-                .filter(t -> t.getQcm().getId().equals(qcmId))
-                .count();
+        return tentativeRepository.countByQcmId(qcmId);
     }
 
     public Double calculateAverageScore(Long qcmId) {
-        List<QcmTentative> tentatives = tentativeRepository.findAll().stream()
-                .filter(t -> t.getQcm().getId().equals(qcmId))
+        List<QcmTentative> tentatives = tentativeRepository.findByQcmId(qcmId).stream()
                 .filter(t -> t.getScore() != null)
                 .collect(Collectors.toList());
 

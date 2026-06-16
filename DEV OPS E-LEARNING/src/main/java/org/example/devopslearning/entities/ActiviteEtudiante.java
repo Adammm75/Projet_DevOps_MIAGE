@@ -40,7 +40,7 @@ public class ActiviteEtudiante {
     private String activityType;
 
     @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "activity_time", nullable = false)
     private Instant activityTime;
 

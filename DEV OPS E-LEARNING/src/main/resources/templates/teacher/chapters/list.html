@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<!-- HEADER -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a th:href="@{/teacher/courses}">Mes cours</a></li>
+                <li class="breadcrumb-item active" th:text="${course.title}">Cours</li>
+            </ol>
+        </nav>
+        <h2 class="mb-0"><i class="bi bi-journals me-2"></i>Chapitres</h2>
+        <p class="text-muted mb-0" th:text="${course.title}">Titre du cours</p>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addChapterModal">
+            <i class="bi bi-plus-circle me-1"></i>Ajouter un chapitre
+        </button>
+    </div>
+</div>
+
+<!-- ALERTES -->
+<div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="bi bi-check-circle me-2"></i><span th:text="${success}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<!-- LISTE DES CHAPITRES -->
+<div class="card" th:if="${chapters != null and !#lists.isEmpty(chapters)}">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-list-ol me-2"></i>Liste des chapitres
+            <span class="badge bg-primary ms-2" th:text="${#lists.size(chapters)}">0</span>
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:60px">#</th>
+                        <th>Titre</th>
+                        <th style="width:120px">Coefficient</th>
+                        <th style="width:120px">Dur&eacute;e estim&eacute;e</th>
+                        <th style="width:160px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="ch : ${chapters}">
+                        <td class="text-muted" th:text="${ch.ordre + 1}">1</td>
+                        <td>
+                            <div class="fw-semibold" th:text="${ch.title}">Titre</div>
+                            <small class="text-muted" th:if="${ch.description != null and !ch.description.isEmpty()}"
+                                   th:text="${#strings.abbreviate(ch.description, 80)}">...</small>
+                            <div th:if="${ch.notionsCles != null and !ch.notionsCles.isEmpty()}" class="mt-1">
+                                <small class="text-info"><i class="bi bi-key me-1"></i>
+                                    <span th:text="${#strings.abbreviate(ch.notionsCles, 60)}">notions</span>
+                                </small>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height:6px">
+                                    <div class="progress-bar bg-primary" role="progressbar"
+                                         th:style="'width:' + ${ch.coefficient * 100} + '%'"></div>
+                                </div>
+                                <small class="text-muted text-nowrap"
+                                       th:text="${#numbers.formatDecimal(ch.coefficient, 1, 2)}">0.50</small>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="text-muted" th:text="${ch.estimatedDurationMinutes + ' min'}">60 min</span>
+                        </td>
+                        <td>
+                            <a th:href="@{/teacher/courses/{cid}/chapters/{id}/edit(cid=${course.id}, id=${ch.id})}"
+                               class="btn btn-sm btn-outline-secondary me-1">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form th:action="@{/teacher/courses/{cid}/chapters/{id}/delete(cid=${course.id}, id=${ch.id})}"
+                                  method="post" style="display:inline"
+                                  onsubmit="return confirm('Supprimer ce chapitre ?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ETAT VIDE -->
+<div th:if="${chapters == null or #lists.isEmpty(chapters)}" class="text-center py-5 text-muted">
+    <i class="bi bi-journals display-3 mb-3 d-block"></i>
+    <h5>Aucun chapitre pour ce cours</h5>
+    <p>Ajoutez votre premier chapitre pour commencer la structuration.</p>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addChapterModal">
+        <i class="bi bi-plus-circle me-1"></i>Ajouter un chapitre
+    </button>
+</div>
+
+<!-- MODAL AJOUT -->
+<div class="modal fade" id="addChapterModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Nouveau chapitre</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form th:action="@{/teacher/courses/{id}/chapters(id=${course.id})}" method="post">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Titre <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" required
+                                   placeholder="Ex: Introduction aux microservices">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Description</label>
+                            <textarea name="description" class="form-control" rows="2"
+                                      placeholder="Br&egrave;ve description du chapitre..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Coefficient p&eacute;dagogique</label>
+                            <input type="range" name="coefficient" class="form-range"
+                                   min="0" max="1" step="0.05" value="0.5" id="coeffSlider"
+                                   oninput="document.getElementById('coeffVal').textContent = parseFloat(this.value).toFixed(2)">
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span>0 (faible)</span>
+                                <span class="fw-bold" id="coeffVal">0.50</span>
+                                <span>1 (important)</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Dur&eacute;e estim&eacute;e (minutes)</label>
+                            <input type="number" name="estimatedDurationMinutes" class="form-control"
+                                   min="10" max="480" value="60">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Notions cl&eacute;s</label>
+                            <textarea name="notionsCles" class="form-control" rows="2"
+                                      placeholder="Ex: Container, Image Docker, Dockerfile, docker-compose..."></textarea>
+                            <div class="form-text">S&eacute;parez les notions par des virgules.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i>Ajouter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,5 +1,6 @@
 package org.example.devopslearning.services;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 
+@Slf4j
 @Service
 public class OpenAISummarizationService {
 
@@ -70,7 +72,7 @@ public class OpenAISummarizationService {
             return content; // JSON string
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Erreur appel OpenAI", e);
             return "ERREUR_INTERNE: " + e.getMessage();
         }
     }

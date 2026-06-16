@@ -1,5 +1,6 @@
 package org.example.devopslearning.controllers;
 
+import lombok.extern.slf4j.Slf4j;
 import org.example.devopslearning.entities.Cours;
 import org.example.devopslearning.entities.CourseResource;
 import org.example.devopslearning.repositories.CoursRepository;
@@ -16,6 +17,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/audio")
 public class AudioUploadController {
@@ -92,7 +94,7 @@ public class AudioUploadController {
 
             resourceRepository.save(r);
 
-            System.out.println(">>> COURSE_RESOURCE SAVED ID = " + r.getId());
+            log.info("CourseResource saved id={}", r.getId());
 
             return ResponseEntity.ok(Map.of(
                     "message",    "Audio traité et sauvegardé",
@@ -102,7 +104,7 @@ public class AudioUploadController {
                     "keywords",   keywords));
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Erreur traitement audio courseId={}", courseId, e);
             return ResponseEntity.internalServerError().body(
                     Map.of("error", e.getMessage()));
         } finally {

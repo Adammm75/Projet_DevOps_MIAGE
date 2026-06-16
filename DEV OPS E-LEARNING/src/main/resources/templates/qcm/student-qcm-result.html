@@ -2,62 +2,140 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
 <body>
 
-<div class="row mb-4">
+<!-- HEADER -->
+<div class="row mb-4 align-items-center">
     <div class="col text-center">
         <h2 th:text="${qcm.titre}">Titre QCM</h2>
         <p class="text-muted">Résultats de votre tentative</p>
     </div>
 </div>
 
+<!-- SCORE -->
 <div class="row mb-4">
-    <div class="col-md-6 offset-md-3">
-        <div class="card text-center">
-            <div class="card-body py-5">
-                <h1 class="display-1" th:classappend="${tentative.score.compareTo(T(java.math.BigDecimal).valueOf(10))} >= 0 ? 'text-success' : 'text-danger'">
-                    <span th:text="${tentative.score}">0</span>/20
-                </h1>
-                <p class="lead">Score obtenu</p>
-                <div th:if="${tentative.score.compareTo(T(java.math.BigDecimal).valueOf(10))} >= 0">
-                    <span class="badge bg-success fs-5">QCM Réussi ✓</span>
+    <div class="col-md-8 offset-md-2">
+        <div class="card text-center border-0 shadow">
+            <div class="card-body py-4">
+                <div class="row align-items-center g-4">
+                    <div class="col-md-4">
+                        <div class="display-3 fw-bold"
+                             th:classappend="${tentative.reussie} ? 'text-success' : 'text-danger'">
+                            <span th:text="${tentative.score != null ? tentative.score : 0}">0</span>
+                            <small class="fs-4">/<span th:text="${tentative.scoreMax != null ? tentative.scoreMax : 0}">0</span></small>
+                        </div>
+                        <p class="text-muted mb-0">Score obtenu</p>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="display-5 fw-bold"
+                             th:classappend="${tentative.reussie} ? 'text-success' : 'text-danger'"
+                             th:text="${tentative.pourcentage != null ? #numbers.formatDecimal(tentative.pourcentage,1,1) + '%' : 'N/A'}">
+                            0%
+                        </div>
+                        <p class="text-muted mb-0">Pourcentage</p>
+                    </div>
+                    <div class="col-md-4">
+                        <div th:if="${tentative.reussie}">
+                            <i class="bi bi-trophy-fill text-success" style="font-size:3rem;"></i>
+                            <p class="text-success fw-bold mb-0 mt-1">QCM Réussi</p>
+                        </div>
+                        <div th:if="${!tentative.reussie}">
+                            <i class="bi bi-x-circle-fill text-danger" style="font-size:3rem;"></i>
+                            <p class="text-danger fw-bold mb-0 mt-1">À reprendre</p>
+                        </div>
+                    </div>
                 </div>
-                <div th:if="${tentative.score.compareTo(T(java.math.BigDecimal).valueOf(10))} < 0">
-                    <span class="badge bg-danger fs-5">QCM Non réussi ✗</span>
+
+                <div class="progress mt-4" style="height:12px;">
+                    <div class="progress-bar"
+                         th:classappend="${tentative.reussie} ? 'bg-success' : 'bg-danger'"
+                         role="progressbar"
+                         th:style="'width:' + (${tentative.pourcentage != null ? tentative.pourcentage : 0}) + '%'"
+                         aria-valuemin="0" aria-valuemax="100"></div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<!-- NOTIONS RATEES -->
+<div th:if="${failedNotions != null && !#lists.isEmpty(failedNotions)}" class="card mb-4 border-danger">
+    <div class="card-header bg-danger text-white d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <h5 class="mb-0">Notions à retravailler</h5>
+        <span class="badge bg-white text-danger ms-auto"
+              th:text="${#lists.size(failedNotions)} + ' notion(s)'"></span>
+    </div>
+    <div class="card-body">
+        <p class="text-muted mb-3">
+            <i class="bi bi-info-circle me-1"></i>
+            Ces questions ont été mal répondues. Revoyez ces notions avant de retenter le quiz.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <div th:each="fn : ${failedNotions}"
+                 class="card border-0 bg-danger bg-opacity-10 p-2 px-3"
+                 style="max-width:450px;">
+                <div class="d-flex align-items-start gap-2">
+                    <i class="bi bi-dot text-danger fs-4 flex-shrink-0"></i>
+                    <small class="text-dark" th:text="${fn.notion}">notion</small>
+                </div>
+                <div th:if="${fn.chapter != null}" class="ms-3 mt-1">
+                    <span class="badge bg-secondary bg-opacity-50 small">
+                        <i class="bi bi-journal me-1"></i>
+                        <span th:text="${fn.chapter.title}">chapitre</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DETAILS REPONSES -->
 <div class="card mb-4">
     <div class="card-header">
         <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Détails des réponses</h5>
     </div>
     <div class="card-body">
-        <div th:each="reponse, iterStat : ${reponses}" class="mb-4">
-            <div class="d-flex justify-content-between align-items-start">
+        <div th:each="reponse, iterStat : ${reponses}" class="mb-4 pb-4 border-bottom">
+            <div class="d-flex justify-content-between align-items-start gap-3">
                 <div class="flex-grow-1">
-                    <strong>Question <span th:text="${iterStat.index + 1}">1</span>:</strong>
-                    <p th:text="${reponse.question.texteQuestion}">Question</p>
-
-                    <div th:if="${reponse.optionChoisie.estCorrecte}" class="alert alert-success">
-                        <i class="bi bi-check-circle"></i> Bonne réponse: <span th:text="${reponse.optionChoisie.texteOption}">Réponse</span>
+                    <div class="fw-semibold mb-2">
+                        <span class="badge bg-secondary me-2">Q<span th:text="${iterStat.index + 1}">1</span></span>
+                        <span th:text="${reponse.question.texteQuestion}">Question</span>
                     </div>
-                    <div th:if="${!reponse.optionChoisie.estCorrecte}" class="alert alert-danger">
-                        <i class="bi bi-x-circle"></i> Mauvaise réponse: <span th:text="${reponse.optionChoisie.texteOption}">Réponse</span>
+
+                    <div th:if="${reponse.optionChoisie != null && reponse.optionChoisie.estCorrecte}"
+                         class="alert alert-success py-2 mb-0">
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        Bonne réponse : <strong th:text="${reponse.optionChoisie.texteOption}">Réponse</strong>
+                    </div>
+                    <div th:if="${reponse.optionChoisie != null && !reponse.optionChoisie.estCorrecte}"
+                         class="alert alert-danger py-2 mb-0">
+                        <i class="bi bi-x-circle-fill me-1"></i>
+                        Votre réponse : <strong th:text="${reponse.optionChoisie.texteOption}">Réponse</strong>
+                        <br>
+                        <small class="text-muted">Revoyez cette notion dans le cours.</small>
+                    </div>
+                    <div th:if="${reponse.optionChoisie == null}" class="alert alert-secondary py-2 mb-0">
+                        <i class="bi bi-dash-circle me-1"></i>Pas de réponse fournie
                     </div>
                 </div>
-                <span class="badge" th:classappend="${reponse.optionChoisie.estCorrecte} ? 'bg-success' : 'bg-danger'">
-                    <span th:if="${reponse.optionChoisie.estCorrecte}" th:text="${reponse.question.points} + ' pts'">1 pts</span>
-                    <span th:if="${!reponse.optionChoisie.estCorrecte}">0 pts</span>
+                <span class="badge fs-6 flex-shrink-0"
+                      th:classappend="${reponse.optionChoisie != null && reponse.optionChoisie.estCorrecte} ? 'bg-success' : 'bg-danger'">
+                    <span th:if="${reponse.optionChoisie != null && reponse.optionChoisie.estCorrecte}"
+                          th:text="${reponse.question.points} + ' pt(s)'">1 pt</span>
+                    <span th:unless="${reponse.optionChoisie != null && reponse.optionChoisie.estCorrecte}">0 pt</span>
                 </span>
             </div>
         </div>
     </div>
 </div>
 
-<div class="text-center">
+<!-- ACTIONS -->
+<div class="text-center d-flex justify-content-center gap-3">
     <a th:href="@{/student/qcm}" class="btn btn-primary">
-        <i class="bi bi-arrow-left"></i> Retour aux QCM
+        <i class="bi bi-arrow-left me-1"></i>Retour aux QCM
+    </a>
+    <a th:href="@{|/student/qcm/${qcm.id}/attempts|}" class="btn btn-outline-secondary">
+        <i class="bi bi-clock-history me-1"></i>Historique
     </a>
 </div>
 

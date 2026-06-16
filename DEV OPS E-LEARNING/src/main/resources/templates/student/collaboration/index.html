@@ -241,8 +241,8 @@
 
         <div th:if="${googleCalendarEnabled != true}" class="empty">
             Google Calendar est désactivé pour le moment.
-            Ajoute les clés OAuth Google dans <strong>application.properties</strong>,
-            puis passe <strong>isms.google.calendar-enabled=true</strong>.
+            Ajoute les variables OAuth Google dans <strong>application.yml</strong>,
+            puis passe <strong>GOOGLE_CALENDAR_ENABLED=true</strong>.
         </div>
 
         <div th:if="${googleCalendarEnabled == true and googleCalendarConnected != true}">

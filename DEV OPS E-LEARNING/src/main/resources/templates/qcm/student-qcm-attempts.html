@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a th:href="@{/student/qcm}">Mes QCM</a></li>
+        <li class="breadcrumb-item active" th:text="${qcm.titre}">Historique</li>
+    </ol>
+</nav>
+
+<div class="card mb-4 border-primary">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <span class="badge bg-primary mb-2" th:text="${qcm.cours?.code}">COURS</span>
+                <h3 class="mb-1" th:text="${qcm.titre}">Titre du QCM</h3>
+                <p class="text-muted mb-0" th:text="${qcm.description}">Description</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <div th:if="${qcm.limiteTempsMinutes != null}" class="mb-1">
+                    <i class="bi bi-clock me-1"></i><span th:text="${qcm.limiteTempsMinutes}">30</span> min
+                </div>
+                <div th:if="${qcm.tentativesMax != null}">
+                    <i class="bi bi-repeat me-1"></i>Max <span th:text="${qcm.tentativesMax}">3</span> tentatives
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card text-center border-primary">
+            <div class="card-body">
+                <i class="bi bi-list-check fs-2 text-primary"></i>
+                <h6 class="mt-2 mb-0">Tentatives effectuées</h6>
+                <h4 class="text-primary mb-0" th:text="${#lists.size(attempts)}">0</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-warning">
+            <div class="card-body">
+                <i class="bi bi-hourglass-split fs-2 text-warning"></i>
+                <h6 class="mt-2 mb-0">Tentatives restantes</h6>
+                <h4 class="text-warning mb-0"
+                    th:if="${qcm.tentativesMax != null}"
+                    th:text="${qcm.tentativesMax - #lists.size(attempts)}">0</h4>
+                <h4 class="text-warning mb-0" th:if="${qcm.tentativesMax == null}">&#8734;</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-success">
+            <div class="card-body">
+                <i class="bi bi-trophy fs-2 text-success"></i>
+                <h6 class="mt-2 mb-0">Réussites</h6>
+                <h4 class="text-success mb-0" th:text="${#lists.size(attempts.?[reussie == true])}">0</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Historique des tentatives</h5>
+        <a th:href="@{/student/qcm/{id}/start(id=${qcm.id})}"
+           class="btn btn-success btn-sm"
+           th:if="${qcm.tentativesMax == null || #lists.size(attempts) < qcm.tentativesMax}">
+            <i class="bi bi-play-fill me-1"></i>Nouvelle tentative
+        </a>
+        <span th:if="${qcm.tentativesMax != null and #lists.size(attempts) >= qcm.tentativesMax}"
+              class="badge bg-danger">Tentatives épuisées</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Date</th>
+                    <th>Durée</th>
+                    <th>Score</th>
+                    <th>Résultat</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(attempts)}">
+                    <td colspan="6" class="text-center py-5">
+                        <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                        <p class="text-muted">Aucune tentative pour ce QCM</p>
+                        <a th:href="@{/student/qcm/{id}/start(id=${qcm.id})}" class="btn btn-success mt-2">
+                            <i class="bi bi-play-fill me-1"></i>Commencer maintenant
+                        </a>
+                    </td>
+                </tr>
+                <tr th:each="t, stat : ${attempts}">
+                    <td>
+                        <span class="badge bg-secondary">
+                            #<span th:text="${stat.index + 1}">1</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span th:if="${t.dateDebut != null}" th:text="${t.dateDebut}">--</span>
+                    </td>
+                    <td>
+                        <span th:if="${t.dureeMinutes != null}" th:text="${t.dureeMinutes + ' min'}">--</span>
+                        <span th:if="${t.dureeMinutes == null}" class="text-muted fst-italic">En cours</span>
+                    </td>
+                    <td>
+                        <strong th:if="${t.score != null and t.scoreMax != null}"
+                                th:classappend="${t.reussie} ? 'text-success' : 'text-danger'">
+                            <span th:text="${t.score}">0</span> / <span th:text="${t.scoreMax}">0</span>
+                        </strong>
+                        <span th:if="${t.score == null}" class="text-muted">--</span>
+                    </td>
+                    <td>
+                        <span th:if="${t.statut == 'TERMINE' and t.score != null}">
+                            <span class="badge"
+                                  th:classappend="${t.reussie} ? 'bg-success' : 'bg-danger'"
+                                  th:text="${t.reussie} ? 'Réussi' : 'Échoué'">Réussi</span>
+                            <small class="text-muted d-block"
+                                   th:if="${t.pourcentage != null}"
+                                   th:text="${#numbers.formatDecimal(t.pourcentage, 1, 0) + '%'}">75%</small>
+                        </span>
+                        <span th:if="${t.statut == 'EN_COURS'}" class="badge bg-warning text-dark">En cours</span>
+                    </td>
+                    <td class="text-end">
+                        <a th:href="@{/student/qcm/result/{id}(id=${t.id})}"
+                           class="btn btn-sm btn-outline-primary"
+                           th:if="${t.statut == 'TERMINE'}">
+                            <i class="bi bi-eye me-1"></i>Résultat
+                        </a>
+                        <a th:href="@{/student/qcm/attempt/{id}(id=${t.id})}"
+                           class="btn btn-sm btn-warning"
+                           th:if="${t.statut == 'EN_COURS'}">
+                            <i class="bi bi-play me-1"></i>Reprendre
+                        </a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="text-center mt-3">
+    <a th:href="@{/student/qcm}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Retour aux QCM
+    </a>
+</div>
+
+</body>
+</html>

@@ -2,9 +2,13 @@ package org.example.devopslearning.services;
 
 import lombok.RequiredArgsConstructor;
 import org.example.devopslearning.entities.*;
+import org.example.devopslearning.enums.CollaborationSessionStatus;
 import org.example.devopslearning.repositories.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.stream.Collectors;
 import java.util.List;
@@ -24,7 +28,12 @@ public class StudentDashboardService {
     private final UserRepository userRepository;
     private final TeacherCommentRepository teacherCommentRepository;
     private final SessionAttendanceRepository sessionAttendanceRepository;
+    private final StudySessionRepository studySessionRepository;
+    private final ExamRepository examRepository;
+    private final GoogleCalendarConnectionRepository googleCalendarConnectionRepository;
+    private final ChapterProgressRepository chapterProgressRepository;
 
+    @Transactional(readOnly = true)
     public Map<String, Object> buildDashboard(Long studentId) {
 
         Map<String, Object> dashboard = new HashMap<>();
@@ -63,8 +72,36 @@ public class StudentDashboardService {
                         .average()
                         .stream().boxed().findFirst().orElse(null);
 
+        // Examens à venir (7 jours)
+        List<Long> courseIds = cours.stream().map(Cours::getId).toList();
+        LocalDateTime now7 = LocalDateTime.now();
+        List<Exam> upcomingExams = courseIds.isEmpty() ? List.of()
+                : examRepository.findUpcomingByCourseIds(courseIds, now7, now7.plusDays(7));
+
+        // Deadlines urgentes (< 48h)
+        Instant urgentLimit = Instant.now().plus(48, java.time.temporal.ChronoUnit.HOURS);
+        long urgentDeadlinesCount = devoirs.stream()
+                .filter(a -> a.getDueDate() != null && a.getDueDate().isBefore(urgentLimit))
+                .count();
+
+        // Statut connexion Google Calendar
+        boolean googleCalendarConnected = googleCalendarConnectionRepository
+                .existsByUserIdAndConnectedTrue(studentId);
+
+        // Chapitres à réviser en priorité (maîtrise < 50%, déjà ouvert)
+        List<ChapterProgress> lowMasteryChapters = chapterProgressRepository.findByStudent(student).stream()
+                .filter(cp -> cp.getMasteryLevel() != null && cp.getMasteryLevel() < 0.5
+                        && cp.getStatus() != org.example.devopslearning.enums.ChapterProgressStatus.NOT_STARTED)
+                .sorted(Comparator.comparingDouble(ChapterProgress::getMasteryLevel))
+                .limit(5)
+                .toList();
+
         dashboard.put("cours", cours);
         dashboard.put("devoirs", devoirs);
+        dashboard.put("upcomingExams", upcomingExams);
+        dashboard.put("urgentDeadlinesCount", urgentDeadlinesCount);
+        dashboard.put("googleCalendarConnected", googleCalendarConnected);
+        dashboard.put("lowMasteryChapters", lowMasteryChapters);
         dashboard.put("notes", notes);
         dashboard.put("messages", messages);
         dashboard.put("notifications", notifications);
@@ -90,6 +127,25 @@ public class StudentDashboardService {
                 .filter(a -> a.getStatus() == SessionAttendance.AttendanceStatus.ABSENT).count());
         dashboard.put("retardsCount", absencesRetards.stream()
                 .filter(a -> a.getStatus() == SessionAttendance.AttendanceStatus.LATE).count());
+
+        // ── Planning ──────────────────────────────────────────────
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime weekEnd = now.plusDays(7);
+
+        List<StudySession> upcoming = studySessionRepository.findUpcomingByStudent(
+                studentId, CollaborationSessionStatus.PLANNED, now);
+        List<StudySession> missed = studySessionRepository.findMissedByStudent(
+                studentId, CollaborationSessionStatus.PLANNED, now);
+        List<StudySession> thisWeek = studySessionRepository.findByStudentBetween(
+                studentId, now, weekEnd);
+
+        StudySession nextSession = upcoming.isEmpty() ? null : upcoming.get(0);
+
+        dashboard.put("nextSession", nextSession);
+        dashboard.put("missedSessionsCount", missed.size());
+        dashboard.put("thisWeekSessions", thisWeek);
+        dashboard.put("thisWeekCount", thisWeek.size());
+        // ─────────────────────────────────────────────────────────
 
         return dashboard;
     }

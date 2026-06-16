@@ -1,6 +1,7 @@
 package org.example.devopslearning.controllers;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.devopslearning.entities.*;
 import org.example.devopslearning.services.QcmService;
 import org.example.devopslearning.services.StudentQcmService;
@@ -15,9 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 import java.util.Map;
 
-/**
- * ❓ CONTRÔLEUR QCM ÉTUDIANT - COMPLET
- */
+@Slf4j
 @Controller
 @RequestMapping("/student/qcm")
 @RequiredArgsConstructor
@@ -26,6 +25,7 @@ public class StudentQcmController {
     private final StudentQcmService studentQcmService;
     private final QcmService qcmService;
     private final UserService userService;
+    private final org.example.devopslearning.repositories.FailedNotionRepository failedNotionRepository;
 
     // ========================================
     // LISTE DES QCM
@@ -40,9 +40,7 @@ public class StudentQcmController {
 
         List<Qcm> availableQcms = studentQcmService.getAvailableQcms(student.getId());
 
-        // ✅ AJOUTEZ CETTE LIGNE DE DEBUG
-        System.out.println("🔍 DEBUG - Nombre de QCM trouvés : " + availableQcms.size());
-        System.out.println("🔍 DEBUG - Student ID : " + student.getId());
+        log.debug("QCM disponibles: {} pour étudiant id={}", availableQcms.size(), student.getId());
 
         List<QcmTentative> attempts = studentQcmService.getAllAttempts(student.getId());
 
@@ -133,11 +131,6 @@ public class StudentQcmController {
 
             Qcm qcm = tentative.getQcm();
             List<QcmQuestion> questions = qcmService.getQuestionsByQcm(qcm.getId());
-
-            // Charger les options pour chaque question
-            for (QcmQuestion question : questions) {
-                question.setOptions(qcmService.getOptionsByQuestion(question.getId()));
-            }
 
             model.addAttribute("tentative", tentative);
             model.addAttribute("qcm", qcm);
@@ -231,10 +224,13 @@ public class StudentQcmController {
 
             Qcm qcm = tentative.getQcm();
             List<QcmRepons> reponses = studentQcmService.getResponses(attemptId);
+            List<org.example.devopslearning.entities.FailedNotion> failedNotions =
+                    failedNotionRepository.findByTentativeId(attemptId);
 
             model.addAttribute("tentative", tentative);
             model.addAttribute("qcm", qcm);
             model.addAttribute("reponses", reponses);
+            model.addAttribute("failedNotions", failedNotions);
 
             return "qcm/student-qcm-result";
 

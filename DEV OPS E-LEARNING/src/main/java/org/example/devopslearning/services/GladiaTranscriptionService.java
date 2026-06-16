@@ -2,6 +2,8 @@ package org.example.devopslearning.services;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -12,10 +14,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
 
+@Slf4j
 @Service
 public class GladiaTranscriptionService {
 
-    private final String GLADIA_KEY = "b4ab522e-9a56-441a-8578-b7bc9bdae46b"; // Ta clé Gladia
+    @Value("${gladia.api-key:}")
+    private String gladiaKey;
+
     private final ObjectMapper mapper = new ObjectMapper();
     private final OpenAISummarizationService summarizationService;
 
@@ -35,7 +40,7 @@ public class GladiaTranscriptionService {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
-                .header("x-gladia-key", GLADIA_KEY)
+                .header("x-gladia-key", gladiaKey)
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .POST(body)
                 .build();
@@ -43,10 +48,7 @@ public class GladiaTranscriptionService {
         HttpClient client = HttpClient.newHttpClient();
         HttpResponse<String> resp = client.send(request, HttpResponse.BodyHandlers.ofString());
 
-        System.out.println("=== GLADIA DEBUG ===");
-        System.out.println("STATUS: " + resp.statusCode());
-        System.out.println("BODY: " + resp.body());
-        System.out.println("====================");
+        log.debug("Gladia response status={} body={}", resp.statusCode(), resp.body());
 
         if (resp.statusCode() >= 400) {
             throw new RuntimeException("Erreur Gladia: " + resp.body());

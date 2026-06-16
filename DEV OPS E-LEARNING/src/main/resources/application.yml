@@ -1,0 +1,83 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: ISMS
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3307/elearning}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
+    database-platform: org.hibernate.dialect.MySQLDialect
+    properties:
+      hibernate:
+        format_sql: ${SPRING_JPA_FORMAT_SQL:false}
+    open-in-view: true
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+  mail:
+    host: ${SPRING_MAIL_HOST:smtp.gmail.com}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+  thymeleaf:
+    cache: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      persistent: false
+
+logging:
+  level:
+    org.hibernate.SQL: ${HIBERNATE_SQL_LOG_LEVEL:INFO}
+    org.hibernate.type.descriptor.sql: ${HIBERNATE_SQL_BIND_LOG_LEVEL:INFO}
+
+aws:
+  s3:
+    bucket-name: ${AWS_S3_BUCKET_NAME:elearning-local}
+    region: ${AWS_REGION:eu-north-1}
+    access-key: ${AWS_ACCESS_KEY_ID:local-dev-access-key}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:local-dev-secret-key}
+
+openai:
+  api-key: ${OPENAI_API_KEY:}
+
+gladia:
+  api-key: ${GLADIA_API_KEY:}
+
+isms:
+  google:
+    calendar-enabled: ${GOOGLE_CALENDAR_ENABLED:false}
+    maps-enabled: ${GOOGLE_MAPS_ENABLED:false}
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/student/collaboration/google/callback}
+    maps-api-key: ${GOOGLE_MAPS_API_KEY:}
+    default-campus-address: ${GOOGLE_DEFAULT_CAMPUS_ADDRESS:200 Avenue de la Republique, 92000 Nanterre, France}
+    event-reminder-minutes: ${GOOGLE_EVENT_REMINDER_MINUTES:30}
+
+openweathermap:
+  api-key: ${OPENWEATHER_API_KEY:}
+  city: ${OPENWEATHER_CITY:Paris}
+  enabled: ${OPENWEATHER_ENABLED:false}
+
+newsapi:
+  api-key: ${NEWSAPI_KEY:}
+  enabled: ${NEWSAPI_ENABLED:false}
+  language: ${NEWSAPI_LANGUAGE:fr}
+  page-size: ${NEWSAPI_PAGE_SIZE:5}

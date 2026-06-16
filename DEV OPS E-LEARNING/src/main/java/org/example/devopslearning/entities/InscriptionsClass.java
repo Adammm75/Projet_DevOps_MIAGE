@@ -35,7 +35,7 @@ public class InscriptionsClass {
     private User etudiant;
 
     @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "date_inscription", nullable = false)
     private Instant dateInscription;
 

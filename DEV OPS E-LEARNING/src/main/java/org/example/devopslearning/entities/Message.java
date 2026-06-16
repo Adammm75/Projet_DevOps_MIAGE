@@ -48,7 +48,7 @@ public class Message {
     private String content;
 
     @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "sent_at", nullable = false)
     private Instant sentAt;
 

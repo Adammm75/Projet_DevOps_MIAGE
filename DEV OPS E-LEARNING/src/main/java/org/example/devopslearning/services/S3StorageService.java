@@ -1,6 +1,7 @@
 package org.example.devopslearning.services;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,9 +14,13 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 
 import java.io.IOException;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class S3StorageService {
@@ -30,43 +35,51 @@ public class S3StorageService {
     private String region;
 
     // ------------------------------------------------------------
-    // ✅ MÉTHODE AMÉLIORÉE : Retourne URL HTTPS directement
+    // ✅ Upload simple — fallback local si S3 inaccessible
     // ------------------------------------------------------------
     public String uploadFile(MultipartFile file) throws IOException {
         String fileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
-        String key = "uploads/" + fileName;
+        byte[] bytes = file.getBytes(); // lu une seule fois
 
-        PutObjectRequest putRequest = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(key)
-                .contentType(file.getContentType())
-                .build();
+        try {
+            PutObjectRequest req = PutObjectRequest.builder()
+                    .bucket(bucketName).key("uploads/" + fileName)
+                    .contentType(file.getContentType()).build();
+            s3Client.putObject(req, RequestBody.fromBytes(bytes));
+            return String.format("https://%s.s3.%s.amazonaws.com/uploads/%s", bucketName, region, fileName);
 
-        s3Client.putObject(putRequest, RequestBody.fromBytes(file.getBytes()));
-
-        // ✅ Retourner l'URL HTTPS au lieu de s3://
-        return String.format("https://%s.s3.%s.amazonaws.com/%s",
-                bucketName, region, key);
+        } catch (Exception s3Ex) {
+            log.warn("S3 inaccessible ({}), stockage local", s3Ex.getMessage());
+            return saveLocally("uploads", fileName, bytes);
+        }
     }
 
     // ------------------------------------------------------------
-    // ✅ Upload avec dossier personnalisé
+    // ✅ Upload avec dossier personnalisé — fallback local si S3 inaccessible
     // ------------------------------------------------------------
     public String uploadFileInFolder(MultipartFile file, String folderPrefix) throws IOException {
-        String originalName = file.getOriginalFilename();
-        String uniqueFileName = UUID.randomUUID() + "_" + originalName;
-        String key = folderPrefix + "/" + uniqueFileName;
+        String fileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
+        byte[] bytes = file.getBytes(); // lu une seule fois
 
-        PutObjectRequest putRequest = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(key)
-                .contentType(file.getContentType())
-                .build();
+        try {
+            String key = folderPrefix + "/" + fileName;
+            PutObjectRequest req = PutObjectRequest.builder()
+                    .bucket(bucketName).key(key)
+                    .contentType(file.getContentType()).build();
+            s3Client.putObject(req, RequestBody.fromBytes(bytes));
+            return String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, key);
 
-        s3Client.putObject(putRequest, RequestBody.fromBytes(file.getBytes()));
+        } catch (Exception s3Ex) {
+            log.warn("S3 inaccessible ({}), stockage local", s3Ex.getMessage());
+            return saveLocally(folderPrefix, fileName, bytes);
+        }
+    }
 
-        return String.format("https://%s.s3.%s.amazonaws.com/%s",
-                bucketName, region, key);
+    private String saveLocally(String folder, String fileName, byte[] bytes) throws IOException {
+        Path dir = Paths.get("uploads", folder);
+        Files.createDirectories(dir);
+        Files.write(dir.resolve(fileName), bytes);
+        return "/files/" + folder + "/" + fileName;
     }
 
     // ------------------------------------------------------------

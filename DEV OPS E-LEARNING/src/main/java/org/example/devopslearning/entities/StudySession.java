@@ -10,6 +10,7 @@ import lombok.Setter;
 import org.example.devopslearning.enums.CollaborationMode;
 import org.example.devopslearning.enums.CollaborationPlaceMode;
 import org.example.devopslearning.enums.CollaborationSessionStatus;
+import org.example.devopslearning.enums.SessionType;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -42,10 +43,12 @@ public class StudySession {
     @JoinColumn(name = "student_a_id", nullable = false)
     private User studentA;
 
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "student_b_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_b_id")
     private User studentB;
+
+    @Column(name = "solo_revision", nullable = false)
+    private boolean soloRevision = false;
 
     @NotNull
     @Enumerated(EnumType.STRING)
@@ -81,6 +84,42 @@ public class StudySession {
     @Size(max = 1000)
     @Column(name = "learning_objective", length = 1000)
     private String learningObjective;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", length = 20)
+    private SessionType type;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chapter_id")
+    private Chapter chapter;
+
+    @Column(name = "priority_score")
+    private Double priorityScore;
+
+    @Column(name = "missed")
+    private Boolean missed = false;
+
+    @Column(name = "replanification_count", columnDefinition = "INT DEFAULT 0")
+    private Integer replanificationCount = 0;
+
+    // ── Enrichissement AWRO via NewsAPI ──────────────────────────────────────
+
+    @Size(max = 400)
+    @Column(name = "news_article_title", length = 400)
+    private String newsArticleTitle;
+
+    @Size(max = 300)
+    @Column(name = "news_article_url", length = 300)
+    private String newsArticleUrl;
+
+    @Size(max = 100)
+    @Column(name = "news_article_source", length = 100)
+    private String newsArticleSource;
+
+    @Column(name = "news_relevance_score")
+    private Double newsRelevanceScore;
+
+    // ─────────────────────────────────────────────────────────────────────────
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;

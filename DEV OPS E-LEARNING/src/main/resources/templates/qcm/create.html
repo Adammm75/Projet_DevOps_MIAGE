@@ -128,6 +128,21 @@
                         </select>
                     </div>
 
+                    <!-- Chapitre associé (optionnel) -->
+                    <div class="mb-4" th:if="${allChapters != null && !#lists.isEmpty(allChapters)}">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-journals me-2 text-success"></i>Chapitre associé
+                            <span class="text-muted fw-normal">(optionnel)</span>
+                        </label>
+                        <select class="form-select" name="chapterId">
+                            <option value="">-- Aucun chapitre spécifique --</option>
+                            <option th:each="ch : ${allChapters}"
+                                    th:value="${ch.id}"
+                                    th:text="${ch.course.code + ' › ' + ch.title}">chapitre</option>
+                        </select>
+                        <div class="form-text">Lier ce QCM à un chapitre permet le suivi de maîtrise par chapitre.</div>
+                    </div>
+
                     <div class="mb-4">
                         <label class="form-label fw-bold">
                             <i class="bi bi-tag-fill me-2 text-primary"></i>Titre du QCM *

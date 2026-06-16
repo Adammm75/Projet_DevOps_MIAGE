@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<!-- HEADER -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a th:href="@{/student/courses}">Mes Cours</a></li>
+                <li class="breadcrumb-item">
+                    <a th:href="@{|/student/courses/${course.id}|}" th:text="${course.code}">CODE</a>
+                </li>
+                <li class="breadcrumb-item active">Chapitres</li>
+            </ol>
+        </nav>
+        <h2 class="mb-0">
+            <i class="bi bi-journals me-2 text-primary"></i>
+            <span th:text="${course.title}">Titre du cours</span>
+        </h2>
+        <p class="text-muted mb-0">Progression par chapitre</p>
+    </div>
+    <div class="col-auto">
+        <a th:href="@{|/student/courses/${course.id}|}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Retour au cours
+        </a>
+    </div>
+</div>
+
+<!-- Flash messages -->
+<div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="bi bi-check-circle-fill me-2"></i><span th:text="${success}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<!-- PROGRESSION GLOBALE -->
+<div class="card mb-4 border-0 shadow-sm">
+    <div class="card-body py-4">
+        <div class="row align-items-center g-3">
+            <div class="col-md-3 text-center">
+                <div class="display-4 fw-bold text-primary" th:text="${progressPercent} + '%'">0%</div>
+                <small class="text-muted">Progression globale</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="h2 fw-bold text-success" th:text="${completedCount}">0</div>
+                <small class="text-muted">Chapitres terminés</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="h2 fw-bold text-secondary" th:text="${totalCount}">0</div>
+                <small class="text-muted">Chapitres au total</small>
+            </div>
+            <div class="col-md-3">
+                <div class="progress" style="height: 12px;">
+                    <div class="progress-bar bg-success" role="progressbar"
+                         th:style="'width:' + ${progressPercent} + '%'"
+                         th:attr="aria-valuenow=${progressPercent}"
+                         aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <small class="text-muted mt-1 d-block text-center">
+                    <span th:text="${completedCount}">0</span>/<span th:text="${totalCount}">0</span> complétés
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LISTE DES CHAPITRES -->
+<div th:if="${chapterRows == null || #lists.isEmpty(chapterRows)}" class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-journals fs-1 text-muted d-block mb-3"></i>
+        <h5 class="text-muted">Aucun chapitre pour ce cours</h5>
+        <p class="text-muted">L'enseignant n'a pas encore ajouté de chapitres.</p>
+    </div>
+</div>
+
+<div th:unless="${chapterRows == null || #lists.isEmpty(chapterRows)}"
+     class="d-flex flex-column gap-3">
+    <div th:each="row, iter : ${chapterRows}"
+         class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="row align-items-center g-3">
+
+                <!-- Numéro -->
+                <div class="col-auto">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5"
+                         th:classappend="${row.completed} ? 'bg-success text-white' : (${row.inProgress} ? 'bg-primary text-white' : 'bg-light text-muted')"
+                         style="width:48px;height:48px;">
+                        <i th:if="${row.completed}" class="bi bi-check-lg"></i>
+                        <span th:unless="${row.completed}" th:text="${iter.index + 1}">1</span>
+                    </div>
+                </div>
+
+                <!-- Infos -->
+                <div class="col">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <h5 class="mb-0" th:text="${row.chapter.title}">Titre chapitre</h5>
+                        <span th:if="${row.completed}" class="badge bg-success">
+                            <i class="bi bi-check-circle me-1"></i>Terminé
+                        </span>
+                        <span th:if="${row.inProgress}" class="badge bg-primary">
+                            <i class="bi bi-play-circle me-1"></i>En cours
+                        </span>
+                        <span th:if="${row.notStarted}" class="badge bg-secondary">
+                            <i class="bi bi-circle me-1"></i>Non commencé
+                        </span>
+                    </div>
+                    <p th:if="${row.chapter.description != null && !#strings.isEmpty(row.chapter.description)}"
+                       class="text-muted mb-2 small"
+                       th:text="${#strings.abbreviate(row.chapter.description, 120)}">Description</p>
+
+                    <!-- Notions clés -->
+                    <div th:if="${row.chapter.notionsCles != null && !#strings.isEmpty(row.chapter.notionsCles)}"
+                         class="mb-2">
+                        <small class="text-muted fw-semibold me-1">Notions :</small>
+                        <span th:each="notion : ${#strings.arraySplit(row.chapter.notionsCles, ',')}"
+                              class="badge bg-light text-dark border me-1 mb-1"
+                              th:text="${#strings.trim(notion)}">notion</span>
+                    </div>
+
+                    <!-- Métadonnées -->
+                    <div class="d-flex gap-3 text-muted small">
+                        <span th:if="${row.chapter.estimatedDurationMinutes != null}">
+                            <i class="bi bi-clock me-1"></i>
+                            <span th:text="${row.chapter.estimatedDurationMinutes}">60</span> min estimées
+                        </span>
+                        <span>
+                            <i class="bi bi-star me-1"></i>Coefficient
+                            <span th:text="${#numbers.formatDecimal(row.chapter.coefficient, 1, 1)}">0.5</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Maîtrise -->
+                <div class="col-md-2 text-center" th:if="${row.masteryPercent > 0}">
+                    <div class="small text-muted mb-1">Maîtrise</div>
+                    <div class="progress mb-1" style="height:8px;">
+                        <div class="progress-bar"
+                             th:classappend="${row.masteryPercent >= 70} ? 'bg-success' : (${row.masteryPercent >= 40} ? 'bg-warning' : 'bg-danger')"
+                             role="progressbar"
+                             th:style="'width:' + ${row.masteryPercent} + '%'"
+                             aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <small class="fw-semibold"
+                           th:classappend="${row.masteryPercent >= 70} ? 'text-success' : (${row.masteryPercent >= 40} ? 'text-warning' : 'text-danger')"
+                           th:text="${row.masteryPercent} + '%'">0%</small>
+                </div>
+
+                <!-- Actions -->
+                <div class="col-auto">
+                    <form th:unless="${row.completed}"
+                          th:action="@{|/student/courses/${course.id}/chapters/${row.chapter.id}/complete|}"
+                          method="post">
+                        <button type="submit" class="btn btn-outline-success btn-sm">
+                            <i class="bi bi-check-circle me-1"></i>Marquer terminé
+                        </button>
+                    </form>
+                    <span th:if="${row.completed}" class="text-success fw-semibold small">
+                        <i class="bi bi-check-circle-fill me-1"></i>Complété
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

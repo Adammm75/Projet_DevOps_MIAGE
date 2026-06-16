@@ -60,9 +60,14 @@ public class Qcm {
     private User creeePar;
 
     @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "created_at", nullable = false)
     private Instant dateCreation;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chapter_id")
+    @JsonIgnoreProperties({"course", "notionsCles", "createdAt", "updatedAt", "coefficient", "estimatedDurationMinutes"})
+    private Chapter chapter;
 
     @OneToMany(mappedBy = "qcm", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")

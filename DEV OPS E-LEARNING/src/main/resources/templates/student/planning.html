@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::body})}">
+<body>
+
+<!-- FullCalendar 6 CDN -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+
+<!-- HEADER -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2 class="mb-0"><i class="bi bi-calendar3 me-2"></i>Mon Planning</h2>
+        <p class="text-muted mb-0">Visualisez vos sessions d'&eacute;tude et vos deadlines</p>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <form th:action="@{/student/planning/generate}" method="post">
+            <button type="submit" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-magic me-1"></i>G&eacute;n&eacute;rer des sessions
+            </button>
+        </form>
+        <a th:href="@{/student/deadlines}" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-calendar-x me-1"></i>Mes Deadlines
+        </a>
+        <a th:href="@{/student/collaboration}" class="btn btn-primary btn-sm">
+            <i class="bi bi-people me-1"></i>Collaboration
+        </a>
+    </div>
+</div>
+
+<!-- ALERTES -->
+<div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="bi bi-check-circle me-2"></i><span th:text="${success}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+<div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<!-- STATS -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card text-center border-primary">
+            <div class="card-body py-3">
+                <i class="bi bi-calendar-check fs-2 text-primary"></i>
+                <h6 class="mt-2 mb-0 text-muted">Sessions totales</h6>
+                <h3 class="text-primary mb-0" th:text="${totalSessions}">0</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-warning">
+            <div class="card-body py-3">
+                <i class="bi bi-hourglass-split fs-2 text-warning"></i>
+                <h6 class="mt-2 mb-0 text-muted">Planifi&eacute;es</h6>
+                <h3 class="text-warning mb-0" th:text="${plannedSessions}">0</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-success">
+            <div class="card-body py-3">
+                <i class="bi bi-check-circle fs-2 text-success"></i>
+                <h6 class="mt-2 mb-0 text-muted">Termin&eacute;es</h6>
+                <h3 class="text-success mb-0" th:text="${completedSessions}">0</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CALENDRIER -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h5 class="mb-0"><i class="bi bi-calendar3 me-2"></i>Calendrier</h5>
+        <div class="d-flex align-items-center gap-3 small flex-wrap">
+            <span><span class="badge" style="background:#0d6efd;">&nbsp;&nbsp;</span> Travail (WORK)</span>
+            <span><span class="badge" style="background:#fd7e14;">&nbsp;&nbsp;</span> R&eacute;vision</span>
+            <span><span class="badge" style="background:#6f42c1;">&nbsp;&nbsp;</span> Micro-session</span>
+            <span><span class="badge" style="background:#198754;">&nbsp;&nbsp;</span> Termin&eacute;e</span>
+            <span><span class="badge" style="background:#dc3545;">&nbsp;&nbsp;</span> Manqu&eacute;e / Deadline</span>
+            <span><span class="badge" style="background:#6c757d;">&nbsp;&nbsp;</span> Annul&eacute;e</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div id="calendar"></div>
+    </div>
+</div>
+
+<!-- PROCHAINES DEADLINES -->
+<div class="card" th:if="${upcomingDeadlines != null and !#lists.isEmpty(upcomingDeadlines)}">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-clock me-2"></i>Prochaines deadlines</h5>
+        <a th:href="@{/student/deadlines}" class="btn btn-sm btn-outline-danger">Voir tout</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            <div th:each="d : ${upcomingDeadlines}" class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="badge bg-secondary me-2" th:if="${d.course != null}" th:text="${d.course.code}">CODE</span>
+                    <span th:text="${d.title}">Titre</span>
+                </div>
+                <span class="text-muted small"
+                      th:text="${#temporals.format(d.dueDate, 'dd/MM/yyyy HH:mm')}">--</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DETAIL EVENEMENT -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventModalTitle">D&eacute;tail</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="eventModalBody"></div>
+            <div class="modal-footer" id="eventModalFooter">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL REPLANIFIER -->
+<div class="modal fade" id="rescheduleModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Replanifier la session</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="rescheduleForm" method="post">
+                <div class="modal-body">
+                    <label class="form-label fw-semibold">Nouvelle date et heure</label>
+                    <input type="datetime-local" name="newDate" class="form-control" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning btn-sm">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Replanifier
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        const calendarEl = document.getElementById('calendar');
+
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            locale: 'fr',
+            initialView: 'dayGridMonth',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,listMonth'
+            },
+            buttonText: {
+                today: "Aujourd'hui",
+                month: 'Mois',
+                week: 'Semaine',
+                list: 'Liste'
+            },
+            height: 650,
+            events: '/student/planning/events',
+            eventClick: function (info) {
+                const p = info.event.extendedProps;
+                const title = info.event.title;
+                const eventId = info.event.id;
+                let body = '';
+                let footerExtra = '';
+
+                if (p.type === 'session') {
+                    const statusMap = {
+                        'PLANNED': '<span class="badge bg-primary">Planifi&eacute;e</span>',
+                        'DONE':    '<span class="badge bg-success">Termin&eacute;e</span>',
+                        'CANCELLED': '<span class="badge bg-secondary">Annul&eacute;e</span>'
+                    };
+                    const statusBadge = statusMap[p.status] || p.status;
+                    const missedBadge = p.missed
+                        ? '<span class="badge bg-danger">Manqu&eacute;e</span>'
+                        : '';
+                    const typeMap = {
+                        'WORK':     '<span class="badge bg-info text-dark">Travail</span>',
+                        'REVISION': '<span class="badge bg-warning text-dark">R&eacute;vision</span>',
+                        'MICRO':    '<span class="badge bg-secondary">Flash</span>'
+                    };
+                    const typeBadge = p.sessionType ? (typeMap[p.sessionType] || '') : '';
+                    const replanifInfo = p.replanificationCount > 0
+                        ? `<p class="text-muted small"><i class="bi bi-arrow-repeat me-1"></i>Replanifi&eacute;e ${p.replanificationCount} fois</p>`
+                        : '';
+
+                    const placeModeMap = {
+                        'REMOTE': '<span class="badge bg-light text-dark border"><i class="bi bi-cloud-rain me-1"></i>À distance (météo)</span>',
+                        'CAMPUS': '<span class="badge bg-light text-dark border"><i class="bi bi-sun me-1"></i>Sur le campus (météo)</span>',
+                        'BOTH': '<span class="badge bg-light text-dark border">Lieu flexible</span>'
+                    };
+                    const placeModeBadge = p.placeMode ? (placeModeMap[p.placeMode] || '') : '';
+
+                    const newsTitleHtml = p.newsArticleUrl
+                        ? `<a href="${p.newsArticleUrl}" target="_blank" rel="noopener">${p.newsArticleTitle}</a>`
+                        : p.newsArticleTitle;
+                    const newsBlock = p.newsArticleTitle
+                        ? `<p><strong>Actu li&eacute;e au cours&nbsp;:</strong>
+                            ${newsTitleHtml}
+                            ${p.newsArticleSource ? `<span class="text-muted small"> (${p.newsArticleSource})</span>` : ''}
+                           </p>`
+                        : '';
+
+                    body = `
+                        <div class="d-flex gap-2 mb-3 flex-wrap">${statusBadge}${missedBadge}${typeBadge}${placeModeBadge}</div>
+                        ${p.objective ? `<p><strong>Objectif&nbsp;:</strong> ${p.objective}</p>` : ''}
+                        ${p.location ? `<p><strong>Lieu&nbsp;:</strong> ${p.location}</p>` : ''}
+                        ${p.chapter ? `<p><strong>Chapitre&nbsp;:</strong> ${p.chapter}</p>` : ''}
+                        <p><strong>Dur&eacute;e&nbsp;:</strong> ${p.durationMinutes} min</p>
+                        ${newsBlock}
+                        ${replanifInfo}
+                    `;
+
+                    const numId = eventId.replace('s-', '');
+                    if (p.status === 'PLANNED') {
+                        footerExtra =
+                            '<form method="post" action="/student/planning/' + numId + '/mark-done" style="display:inline">' +
+                            '<button type="submit" class="btn btn-success btn-sm">' +
+                            '<i class="bi bi-check-circle me-1"></i> Marquer comme faite' +
+                            '</button></form> ' +
+                            '<form method="post" action="/student/planning/' + numId + '/mark-missed" style="display:inline">' +
+                            '<button type="submit" class="btn btn-danger btn-sm">' +
+                            '<i class="bi bi-x-circle me-1"></i> Session manquée' +
+                            '</button></form> ' +
+                            '<button type="button" class="btn btn-warning btn-sm"' +
+                            ' onclick="openReschedule(' + numId + ')" data-bs-dismiss="modal">' +
+                            '<i class="bi bi-arrow-clockwise me-1"></i> Replanifier' +
+                            '</button>';
+                    }
+                } else {
+                    body = `
+                        ${p.course ? `<p><strong>Cours&nbsp;:</strong> <span class="badge bg-secondary">${p.course}</span></p>` : ''}
+                        <p><strong>Date limite&nbsp;:</strong> ${info.event.startStr}</p>
+                    `;
+                }
+
+                document.getElementById('eventModalTitle').textContent = title;
+                document.getElementById('eventModalBody').innerHTML = body;
+
+                const footer = document.getElementById('eventModalFooter');
+                footer.innerHTML = '<button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fermer</button>';
+                if (footerExtra) footer.innerHTML = footerExtra + footer.innerHTML;
+
+                new bootstrap.Modal(document.getElementById('eventModal')).show();
+            }
+        });
+
+        calendar.render();
+    });
+
+    function openReschedule(sessionId) {
+        document.getElementById('rescheduleForm').action = '/student/planning/' + sessionId + '/reschedule';
+        new bootstrap.Modal(document.getElementById('rescheduleModal')).show();
+    }
+</script>
+
+</body>
+</html>

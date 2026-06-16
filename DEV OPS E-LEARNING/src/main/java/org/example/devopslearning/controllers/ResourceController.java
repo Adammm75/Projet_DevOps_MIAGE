@@ -1,6 +1,7 @@
 package org.example.devopslearning.controllers;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.devopslearning.entities.Cours;
 import org.example.devopslearning.entities.CourseRessource;
 import org.example.devopslearning.repositories.CoursRepository;
@@ -12,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URL;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/resources")
 @RequiredArgsConstructor
@@ -55,7 +57,7 @@ public class ResourceController {
             return ResponseEntity.ok(saved);
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Erreur upload ressource courseId={}", courseId, e);
             return ResponseEntity.status(500).body("Erreur upload : " + e.getMessage());
         }
     }
