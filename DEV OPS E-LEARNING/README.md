@@ -1,7 +1,9 @@
 # DEV OPS E-LEARNING
+![CI](https://github.com/Adammm75/Projet_DevOps_MIAGE/actions/workflows/ci.yml/badge.svg)
+![Docs](https://github.com/Adammm75/Projet_DevOps_MIAGE/actions/workflows/doc.yml/badge.svg)
+[![Feature 11 - ISMS](https://img.shields.io/badge/Feature%2011-ISMS%20v1.1-brightgreen)](https://github.com/YassineGOUASMII/last_devops/releases/tag/v1.1)
+[![Feature 12 - AWRO](https://img.shields.io/badge/Feature%2012-AWRO%20v2.0-brightgreen)](https://github.com/YassineGOUASMII/last_devops/releases/tag/v2.0)
 
-![CI](https://github.com/YassineGOUASMII/last_devops/actions/workflows/ci.yml/badge.svg)
-![Docs](https://github.com/YassineGOUASMII/last_devops/actions/workflows/doc.yml/badge.svg)
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.7-brightgreen)
 ![Gradle](https://img.shields.io/badge/Build-Gradle-blue)
