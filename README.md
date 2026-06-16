@@ -1,7 +1,13 @@
 ![CI](https://github.com/Adammm75/Projet_DevOps_MIAGE/actions/workflows/ci.yml/badge.svg)
 ![Docs](https://github.com/Adammm75/Projet_DevOps_MIAGE/actions/workflows/doc.yml/badge.svg)
-[![Latest Release](https://img.shields.io/github/v/release/Adammm75/Projet_DevOps_MIAGE)](https://github.com/Adammm75/Projet_DevOps_MIAGE/releases)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+[![Feature 11 - ISMS](https://img.shields.io/badge/Feature%2011-ISMS%20v1.1-brightgreen)](https://github.com/YassineGOUASMII/last_devops/releases/tag/v1.1)
+[![Feature 12 - AWRO](https://img.shields.io/badge/Feature%2012-AWRO%20v2.0-brightgreen)](https://github.com/YassineGOUASMII/last_devops/releases/tag/v2.0)
+
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.7-brightgreen)
+![Gradle](https://img.shields.io/badge/Build-Gradle-blue)
+![Docker](https://img.shields.io/badge/Docker-Compose-blue)
+![Database](https://img.shields.io/badge/Database-MySQL-lightgrey)
 
 📘 FICHE TECHNIQUE — Plateforme d’E-Learning (Version Rédigée en Phrases)
 
