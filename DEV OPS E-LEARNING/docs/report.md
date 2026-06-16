@@ -164,7 +164,8 @@ Ces échanges ont permis d’identifier les axes d’amélioration et d’adapte
 
 ### 4.4 Gestion de versions
 
-Le code source a été géré avec Git et hébergé sur GitHub. 
+Le code source a été géré avec Git et hébergé sur GitHub.
+
 ### 4.5 Outils de gestion de projet
 
 Afin d’organiser le travail et de suivre l’avancement du projet, l’équipe a utilisé plusieurs outils collaboratifs.
@@ -183,6 +184,7 @@ Les principales utilisations de Jira ont été :
 - Suivi des bugs et des améliorations.
 
 Chaque itération du projet correspondait à un sprint Jira, avec des réunions de type **Sprint Review** afin de valider les fonctionnalités développées.
+
 ### 4.6 Suivi Agile avec Jira
 
 Le projet a été organisé en sprints à l’aide de l’outil Jira.  
@@ -199,15 +201,52 @@ Le tableau Jira a permis de suivre l’avancement, la répartition des tâches e
 
 ### 5.1 Diagramme d’architecture
 
-Le diagramme suivant décrit l’architecture 3-tiers : un frontend web (HTML/CSS/JS + Thymeleaf) communiquant avec un backend Spring Boot via une API REST sécurisée , et une base MySQL. L’ensemble est conteneurisé via Docker Compose.
+Le diagramme suivant décrit l’architecture 3-tiers : un frontend web communiquant avec un backend Spring Boot via une API REST sécurisée, et une base MySQL. L’ensemble est conteneurisé via Docker Compose.
 
-![Diagramme d’architecture](assets/diagrams/architecture.png)
+![Diagramme d’architecture](assets/diagrams/architecture.png){width=95%}
 
-### 5.2 Diagramme de classes (backend)
+\clearpage
 
-Le diagramme de classes ci-dessous représente les principales entités métier du backend (utilisateurs, cours, inscriptions, devoirs, soumissions, messages, logs…) ainsi que leurs relations (OneToMany, ManyToOne).
+### 5.2 Diagramme de classes backend
 
-![Diagramme de classes backend](assets/diagrams/class-backend.png)
+Le diagramme de classes ci-dessous représente les principales entités métier du backend ainsi que leurs relations.
+
+![Diagramme de classes backend](assets/diagrams/class-backend.png){width=95%}
+
+\clearpage
+
+### 5.3 Diagramme de classe — Intelligent Study Matchmaking System
+
+Ce diagramme présente les principales classes utilisées par l’ISMS : profils de collaboration, disponibilités, suggestions, sessions d’étude et intégrations externes Google Calendar / Google Maps.
+
+![Diagramme de classe ISMS](assets/isms-class-diagram.png){width=95%}
+
+\clearpage
+
+### 5.4 Diagramme de séquence — Scénario ISMS
+
+Ce diagramme décrit le scénario principal : génération d’une suggestion, acceptation, création d’une session, enrichissement Google Maps et synchronisation Google Calendar.
+
+![Diagramme de séquence ISMS](assets/isms-sequence-diagram.png){width=95%}
+
+\clearpage
+
+### 5.5 Diagramme de classe — Moteur AWRO
+
+Ce diagramme présente les principales classes utilisées par le moteur intelligent de charge de travail, de planification adaptative et de révision anti-cramming.
+
+![Diagramme de classe AWRO](assets/awro-class-diagram.png){width=95%}
+
+\clearpage
+
+### 5.6 Diagramme de séquence — Génération du planning AWRO
+
+Ce diagramme présente le scénario principal du moteur AWRO : calcul de priorité, génération des sessions et affichage dans le calendrier étudiant.
+
+![Diagramme de séquence AWRO](assets/awro-sequence-diagram.png){width=95%}
+
+\clearpage
+
 ---
 
 ## 6. Fonctionnalités
@@ -339,55 +378,536 @@ Un enseignant souhaitant donner un retour rapide.
 
 **Scénario :**  
 L’enseignant peut ajouter rapidement des commentaires courts sur un étudiant, visibles ensuite dans le tableau de suivi.
+### Feature 11 — Intelligent Study Matchmaking System — ISMS (DEVOPS 2)
+
+L’**Intelligent Study Matchmaking System (ISMS)** est une fonctionnalité de collaboration intelligente entre étudiants. Son objectif est de proposer automatiquement des partenaires d’étude compatibles à partir des profils, des disponibilités, des cours suivis et des préférences de travail des étudiants.
+
+Cette fonctionnalité apporte une dimension sociale et pédagogique à la plateforme e-learning : elle ne se limite pas à proposer des contenus, mais aide aussi les étudiants à travailler ensemble de manière organisée.
+
+#### Objectifs de la fonctionnalité
+
+Les objectifs principaux de l’ISMS sont :
+
+- aider les étudiants à trouver un partenaire d’étude compatible ;
+- favoriser la révision entre pairs ;
+- réduire l’isolement des étudiants ;
+- organiser automatiquement des sessions de travail ;
+- permettre à l’enseignant de suivre les collaborations ;
+- enrichir les sessions avec des intégrations Google Calendar et Google Maps.
+
+#### Fonctionnement général
+
+Le fonctionnement de l’ISMS repose sur plusieurs étapes :
+
+1. L’étudiant configure son profil de collaboration.
+2. Il ajoute ses disponibilités.
+3. Il sélectionne un cours pour lequel il souhaite collaborer.
+4. Le moteur de matching recherche des étudiants compatibles.
+5. Une suggestion de collaboration est générée.
+6. L’étudiant concerné peut accepter ou refuser la suggestion.
+7. Si la suggestion est acceptée, une session d’étude est créée.
+8. La session peut être synchronisée avec Google Calendar.
+9. Google Maps propose un lieu réel d’étude et calcule le trajet depuis le campus.
+10. L’enseignant peut consulter les suggestions et les sessions liées à ses cours.
+
+#### Critères de matching
+
+Le moteur de matching prend en compte plusieurs critères pour proposer une collaboration pertinente :
+
+- le cours concerné ;
+- les disponibilités communes ;
+- le mode de collaboration souhaité ;
+- le format de la session ;
+- la compatibilité des préférences ;
+- l’existence éventuelle d’une suggestion déjà active.
+
+Un mécanisme anti-doublon a été ajouté afin d’éviter la création de plusieurs suggestions identiques entre les mêmes étudiants pour le même cours.
+
+#### Gestion des suggestions
+
+Une suggestion de collaboration peut avoir plusieurs statuts :
+
+- `PENDING` : suggestion en attente de réponse ;
+- `ACCEPTED` : suggestion acceptée ;
+- `REJECTED` : suggestion refusée.
+
+Seul l’étudiant qui reçoit la suggestion peut l’accepter ou la refuser. Cette règle permet d’éviter qu’un étudiant valide une collaboration à la place d’un autre.
+
+#### Gestion des sessions d’étude
+
+Lorsqu’une suggestion est acceptée, le système crée automatiquement une session d’étude. Une session contient notamment :
+
+- le cours concerné ;
+- les deux étudiants participants ;
+- la date et l’heure prévues ;
+- la durée ;
+- le mode de collaboration ;
+- le lieu ;
+- le statut de la session.
+
+Les sessions peuvent ensuite être annulées ou marquées comme terminées.
+
+#### Intégration Google Calendar
+
+L’ISMS intègre Google Calendar afin de transformer une session d’étude en événement de calendrier.
+
+Après connexion OAuth Google Calendar, le système peut :
+
+- créer un événement Google Calendar ;
+- ajouter le titre de la session ;
+- ajouter la date et la durée ;
+- ajouter le lieu ;
+- conserver l’identifiant de l’événement ;
+- afficher le statut de synchronisation.
+
+Cette intégration permet à l’étudiant de retrouver directement sa session d’étude dans son agenda.
+
+#### Intégration Google Maps, Places et Routes
+
+L’ISMS utilise également Google Maps Platform pour enrichir les sessions présentielles.
+
+Les APIs utilisées sont :
+
+- **Places API (New)** pour rechercher un lieu d’étude réel ;
+- **Routes API** pour calculer la distance et le temps de trajet depuis le campus.
+
+Le système peut ainsi proposer automatiquement :
+
+- un lieu d’étude ;
+- une adresse réelle ;
+- une distance ;
+- une durée de trajet.
+
+Exemple de résultat obtenu lors des tests :
+
+- lieu proposé : Bibliothèque de l’UFR Droit et Science politique de l’Université Paris-Nanterre ;
+- adresse : Bâtiment Simone Veil, 200 Avenue de la République, 92000 Nanterre ;
+- trajet depuis le campus : 19 minutes ;
+- distance : 1355 mètres ;
+- statut Google Maps : `SUCCESS` ;
+- statut Google Calendar : `SUCCESS`.
+
+#### Classes principales
+
+La fonctionnalité ISMS repose principalement sur les classes suivantes :
+
+**Entités :**
+
+- `CollaborationProfile`
+- `StudentAvailability`
+- `StudyMatchSuggestion`
+- `StudySession`
+- `GoogleCalendarConnection`
+- `StudySessionExternalIntegration`
+
+**Services :**
+
+- `CollaborationProfileService`
+- `StudentAvailabilityService`
+- `MatchingScoreService`
+- `StudyMatchingEngineService`
+- `StudySessionService`
+- `CollaborationNotificationService`
+- `GoogleCalendarOAuthService`
+- `GoogleCalendarEventService`
+- `GoogleMapsStudyLocationService`
+
+**Contrôleurs :**
+
+- `StudentCollaborationController`
+- `TeacherCollaborationController`
+- `CollaborationRestController`
+- `GoogleCalendarController`
+
+#### Valeur ajoutée
+
+Cette fonctionnalité apporte une valeur ajoutée importante au projet :
+
+- elle rend la plateforme plus interactive ;
+- elle encourage l’entraide entre étudiants ;
+- elle automatise la recherche de partenaires compatibles ;
+- elle transforme une suggestion en véritable session planifiée ;
+- elle ajoute une intégration avec des services externes réels ;
+- elle donne à l’enseignant une meilleure visibilité sur la collaboration entre étudiants.
+
+L’ISMS montre donc une évolution de la plateforme vers un outil plus intelligent, plus collaboratif et plus proche des besoins réels des étudiants.
+### Feature 12 — Moteur intelligent de charge de travail, planification adaptative et révision anti-cramming — AWRO
+
+L’**Adaptive Workload & Revision Orchestrator (AWRO)** est un moteur intelligent de planification du travail étudiant. Son objectif est d’aider chaque étudiant à organiser ses révisions de manière progressive, personnalisée et adaptée à son niveau de maîtrise, afin d’éviter les révisions de dernière minute appelées aussi **cramming**.
+
+Cette fonctionnalité transforme la plateforme e-learning en véritable assistant pédagogique : elle ne se contente pas d’afficher les cours, devoirs ou QCM, mais propose automatiquement un plan d’action concret pour aider l’étudiant à mieux répartir sa charge de travail.
+
+#### Objectifs de la fonctionnalité
+
+Les objectifs principaux du moteur AWRO sont :
+
+- générer automatiquement un planning de travail personnalisé ;
+- prioriser les chapitres les plus urgents ou les moins maîtrisés ;
+- répartir les révisions dans le temps ;
+- éviter l’accumulation du travail avant les examens ;
+- appliquer une logique de répétition espacée ;
+- déclencher une révision urgente après un mauvais résultat à un QCM ;
+- afficher le planning sous forme de calendrier interactif ;
+- synchroniser les sessions avec Google Calendar ;
+- suggérer des lieux d’étude adaptés avec Google Maps.
+
+#### Fonctionnement général
+
+Le fonctionnement de l’AWRO repose sur plusieurs étapes :
+
+1. L’étudiant accède à son planning depuis la page `/student/planning`.
+2. Il peut générer automatiquement un planning de révision.
+3. Le système récupère les cours, chapitres, échéances et données de progression.
+4. Le moteur calcule un score de priorité pour chaque chapitre.
+5. Les chapitres les plus importants sont sélectionnés.
+6. Des sessions de travail sont générées automatiquement.
+7. Les sessions sont affichées dans un calendrier interactif FullCalendar.
+8. L’étudiant peut marquer une session comme terminée ou manquée.
+9. Une session terminée déclenche une nouvelle révision selon l’algorithme SM-2.
+10. Une session manquée peut être automatiquement replanifiée.
+11. Un QCM échoué déclenche une session de révision urgente.
+12. Les sessions peuvent être synchronisées avec Google Calendar.
+
+#### Calcul de priorité
+
+Le moteur AWRO utilise une formule de score multicritère pour déterminer quels chapitres doivent être travaillés en priorité.
+
+La formule utilisée est :
+
+```text
+priorityScore =
+0.35 × urgence
++ 0.25 × difficulté
++ 0.20 × oubli
++ 0.20 × coefficient_pédagogique
+```
+
+Les critères pris en compte sont :
+
+- **urgence** : temps écoulé depuis la dernière révision ;
+- **difficulté** : niveau de maîtrise de l’étudiant sur le chapitre ;
+- **oubli** : estimation basée sur la courbe d’oubli d’Ebbinghaus ;
+- **coefficient pédagogique** : importance du chapitre définie par l’enseignant.
+
+Les chapitres sont ensuite triés par score décroissant, afin de générer en priorité les sessions les plus utiles à l’étudiant.
+
+#### Répétition espacée avec SM-2
+
+L’AWRO utilise une logique de répétition espacée inspirée de l’algorithme **SM-2**.
+
+Lorsqu’un étudiant marque une session comme terminée, le système :
+
+1. récupère le niveau de maîtrise du chapitre ;
+2. convertit ce niveau en qualité de révision ;
+3. met à jour les paramètres SM-2 ;
+4. calcule le prochain intervalle de révision ;
+5. crée automatiquement une nouvelle session de révision à la bonne date.
+
+Les informations SM-2 sont persistées dans la table `chapter_progress`, notamment :
+
+- `sm2_repetitions`
+- `sm2_interval_days`
+- `sm2_easiness_factor`
+
+Cette approche permet d’éviter de réviser trop tôt ou trop tard, et favorise une mémorisation plus durable.
+
+#### Types de sessions générées
+
+Le moteur peut générer plusieurs types de sessions selon le score de priorité :
+
+- `WORK` : session de travail approfondi ;
+- `REVISION` : session de révision ciblée ;
+- `MICRO` : session courte de rappel rapide.
+
+La durée dépend du type de session :
+
+- `WORK` : environ 90 minutes ;
+- `REVISION` : environ 45 minutes ;
+- `MICRO` : environ 20 minutes.
+
+Par défaut, le moteur peut générer jusqu’à 5 sessions, planifiées progressivement sur les jours suivants.
+
+#### Déclencheur après QCM échoué
+
+La fonctionnalité est aussi liée au module QCM.
+
+Lorsqu’un étudiant termine une tentative de QCM, le système calcule son score. Si le score est inférieur à 50 %, une session de révision urgente est automatiquement créée.
+
+Le processus est le suivant :
+
+1. calcul du score du QCM ;
+2. mise à jour du niveau de maîtrise du chapitre ;
+3. sauvegarde des notions ratées ;
+4. création d’une session `MICRO` dans les deux heures ;
+5. envoi d’une notification de révision urgente.
+
+Ce mécanisme permet de réagir rapidement aux difficultés de l’étudiant.
+
+#### Gestion des sessions manquées
+
+L’étudiant peut marquer une session comme manquée. Dans ce cas, le système peut créer une nouvelle session quelques jours plus tard afin de ne pas perdre complètement la progression prévue.
+
+Le principe est :
+
+- session marquée comme manquée ;
+- compteur de replanification incrémenté ;
+- nouvelle session créée à J+3 ;
+- notification envoyée à l’étudiant.
+
+Cette logique rend le planning plus flexible et plus réaliste.
+
+#### Visualisation avec FullCalendar
+
+Le planning étudiant est affiché dans une vue calendrier interactive grâce à **FullCalendar**.
+
+La page principale est :
+
+```text
+/student/planning
+```
+
+Le calendrier affiche notamment :
+
+- les sessions de travail ;
+- les sessions de révision ;
+- les sessions micro ;
+- les deadlines ;
+- les statuts des sessions ;
+- les couleurs selon le type de session.
+
+Cette visualisation permet à l’étudiant d’avoir une vision claire de sa charge de travail sur les prochains jours.
+
+#### Intégration Google Calendar
+
+Comme pour l’ISMS, les sessions générées par l’AWRO peuvent être synchronisées avec Google Calendar.
+
+Le système peut :
+
+- créer un événement dans l’agenda Google de l’étudiant ;
+- ajouter un rappel ;
+- synchroniser le titre, la date, la durée et le lieu ;
+- stocker l’identifiant de l’événement créé ;
+- gérer le rafraîchissement du token OAuth.
+
+Cette intégration permet à l’étudiant de recevoir des rappels sur ses appareils personnels.
+
+#### Intégration Google Maps
+
+L’AWRO peut également utiliser Google Maps, Places et Routes pour enrichir les sessions en présentiel.
+
+Le système peut proposer :
+
+- un lieu d’étude adapté ;
+- une adresse réelle ;
+- une durée de trajet ;
+- une distance depuis le campus.
+
+Cela facilite l’organisation pratique des sessions de travail en présentiel.
+
+#### Pilotage enseignant
+
+L’enseignant peut influencer le planning automatique grâce au coefficient pédagogique des chapitres.
+
+Un chapitre jugé plus important peut recevoir un coefficient plus élevé, ce qui augmente sa priorité dans le calcul du planning.
+
+Cette fonctionnalité permet à l’enseignant d’orienter indirectement les révisions des étudiants vers les notions les plus importantes du cours.
+
+#### Classes principales
+
+La fonctionnalité AWRO repose principalement sur les classes suivantes :
+
+**Contrôleurs :**
+
+- `StudentPlanningController`
+- `TeacherChapterController`
+
+**Services :**
+
+- `SessionGeneratorService`
+- `PriorityScoreService`
+- `SpacedRepetitionService`
+- `StudentQcmService`
+- `ChapterProgressService`
+- `GoogleCalendarEventService`
+- `GoogleCalendarOAuthService`
+- `GoogleMapsStudyLocationService`
+
+**Entités :**
+
+- `StudySession`
+- `ChapterProgress`
+- `Chapter`
+- `RevisionHistory`
+- `FailedNotion`
+- `StudySessionExternalIntegration`
+- `GoogleCalendarConnection`
+- `Notification`
+
+**Vue :**
+
+- `student/planning.html`
+
+#### Endpoints principaux
+
+Les principaux endpoints associés à cette fonctionnalité sont :
+
+```text
+GET   /student/planning
+GET   /student/planning/events
+POST  /student/planning/generate
+POST  /student/planning/{id}/mark-done
+POST  /student/planning/{id}/mark-missed
+POST  /student/planning/{id}/reschedule
+PATCH /teacher/chapters/{id}/coefficient
+```
+
+#### Valeur ajoutée
+
+Cette fonctionnalité apporte une valeur ajoutée importante au projet :
+
+- elle aide l’étudiant à mieux organiser son travail ;
+- elle réduit les risques de révision de dernière minute ;
+- elle personnalise les révisions selon le niveau de maîtrise ;
+- elle transforme les résultats de QCM en actions concrètes ;
+- elle propose une planification visuelle et interactive ;
+- elle combine données pédagogiques, calendrier et notifications ;
+- elle donne à l’enseignant un moyen d’orienter les priorités d’apprentissage.
+
+L’AWRO renforce donc l’aspect intelligent de la plateforme en proposant un accompagnement pédagogique personnalisé et évolutif.
+
+#### Limites actuelles
+
+Certaines améliorations peuvent encore être envisagées :
+
+- la vérification automatique des disponibilités Google Calendar n’est pas encore complète ;
+- le plafond journalier de charge de travail n’est pas encore strictement appliqué ;
+- les notions ratées sont enregistrées, mais leur influence directe sur le score de priorité peut être améliorée ;
+- la génération du planning utilise encore des créneaux par défaut qui pourraient être rendus plus personnalisés.
+
+Malgré ces limites, la fonctionnalité est déjà opérationnelle et montre clairement l’objectif principal : aider l’étudiant à travailler régulièrement, intelligemment et sans accumulation excessive avant les échéances.
 
 ---
 
 ## 7. Synthèse fonctionnelle
 
-| Feature | Valeur métier | Priorité | Complexité |
-|--------|---------------|----------|------------|
-| Transcription et résumé intelligent | Accessibilité, compréhension | Haute | Élevée |
-| Détection d’inactivité | Engagement, prévention décrochage | Haute | Moyenne |
-| Tableau de progression | Suivi pédagogique | Haute | Moyenne |
-| Parcours personnalisé | Apprentissage individualisé | Haute | Élevée |
-| Gestion absences/retards | Suivi académique | Moyenne | Moyenne |
-| Badges et niveaux | Motivation | Moyenne | Faible |
-| Indicateur complétion | Engagement UX | Moyenne | Faible |
-| Marqueur cours terminé | Engagement | Moyenne | Faible |
-| Rappels enseignants | Organisation | Moyenne | Faible |
-| Commentaires rapides | Suivi, communication | Moyenne | Faible |
+Cette section récapitule les fonctionnalités du projet, leur valeur métier, leur priorité et leur complexité. Les anciennes fonctionnalités sont conservées, et les deux dernières user stories ajoutées sont intégrées à la synthèse.
+
+### 7.1 Synthèse des fonctionnalités
+
+- **Transcription et résumé intelligent**  
+  Valeur métier : accessibilité, compréhension.  
+  Priorité : haute. Complexité : élevée.
+
+- **Détection d’inactivité**  
+  Valeur métier : engagement, prévention du décrochage.  
+  Priorité : haute. Complexité : moyenne.
+
+- **Tableau de progression**  
+  Valeur métier : suivi pédagogique.  
+  Priorité : haute. Complexité : moyenne.
+
+- **Parcours personnalisé**  
+  Valeur métier : apprentissage individualisé.  
+  Priorité : haute. Complexité : élevée.
+
+- **Gestion des absences et retards**  
+  Valeur métier : suivi académique.  
+  Priorité : moyenne. Complexité : moyenne.
+
+- **Badges et niveaux**  
+  Valeur métier : motivation.  
+  Priorité : moyenne. Complexité : faible.
+
+- **Indicateur de complétion**  
+  Valeur métier : engagement utilisateur.  
+  Priorité : moyenne. Complexité : faible.
+
+- **Marqueur de cours terminé**  
+  Valeur métier : engagement.  
+  Priorité : moyenne. Complexité : faible.
+
+- **Rappels enseignants**  
+  Valeur métier : organisation.  
+  Priorité : moyenne. Complexité : faible.
+
+- **Commentaires rapides**  
+  Valeur métier : suivi et communication.  
+  Priorité : moyenne. Complexité : faible.
+
+- **Intelligent Study Matchmaking System — ISMS**  
+  Valeur métier : collaboration étudiante, entraide, planification de sessions, intégration Google Calendar et Google Maps.  
+  Priorité : haute. Complexité : élevée.
+
+- **Moteur intelligent de charge de travail, planification adaptative et révision anti-cramming — AWRO**  
+  Valeur métier : organisation du travail, révision espacée, prévention du cramming, personnalisation de l’apprentissage.  
+  Priorité : haute. Complexité : élevée.
 
 ---
 
-### Répartition des contributions
+### 7.2 Répartition des contributions
 
-| Feature | Adam | Yassine | Moussa |
-|--------|------|---------|--------|
-| Transcription et résumé intelligent | 33% | 33% | 33% |
-| Détection d’inactivité | 33% | 33% | 33% |
-| Tableau de progression | 33% | 33% | 33% |
-| Parcours personnalisé | 33% | 33% | 33% |
-| Gestion absences/retards | 33% | 33% | 33% |
-| Badges et niveaux | 33% | 33% | 33% |
-| Indicateur complétion | 33% | 33% | 33% |
-| Marqueur cours terminé | 33% | 33% | 33% |
-| Rappels enseignants | 33% | 33% | 33% |
-| Commentaires rapides | 33% | 33% | 33% |
+- **Transcription et résumé intelligent** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **Détection d’inactivité** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **Tableau de progression** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **Parcours personnalisé** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **Gestion absences/retards** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **Badges et niveaux** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **Indicateur complétion** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **Marqueur cours terminé** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **Rappels enseignants** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **Commentaires rapides** : Adam 33 %, Yassine 33 %, Moussa 33 %.
+- **ISMS** : Adam 0 %, Yassine 70 %, Moussa 30 %.
+- **AWRO** : Adam 70 %, Yassine 0 %, Moussa 30 %.
 
 ---
 
 ## 8. Synthèse technique
 
-| Composant | Technologie | Rôle |
-|------|------|------|
-| Backend | Spring Boot | Développement de l’API REST et de la logique métier |
-| Sécurité | Spring Security  | Authentification et gestion des rôles |
-| Frontend | HTML, CSS, JavaScript, Thymeleaf | Interface utilisateur et rendu dynamique |
-| Communication | API REST | Interaction entre frontend et backend |
-| Base de données | MySQL | Stockage des données |
-| ORM | JPA / Hibernate | Persistance et gestion des entités |
-| DevOps | Docker, Docker Compose | Conteneurisation et reproductibilité |
-| Versioning | Git, GitHub | Gestion collaborative du code |
+La plateforme repose sur une architecture Spring Boot organisée en couches. Les nouvelles fonctionnalités ISMS et AWRO réutilisent cette architecture tout en ajoutant des services métier plus avancés et des intégrations externes.
+
+### 8.1 Composants techniques principaux
+
+- **Backend — Spring Boot**  
+  Développement de l’application, des contrôleurs, de l’API REST et de la logique métier.
+
+- **Sécurité — Spring Security**  
+  Authentification, gestion des rôles et accès différenciés étudiant, enseignant et administrateur.
+
+- **Frontend — HTML, CSS, JavaScript, Thymeleaf**  
+  Interface utilisateur, rendu dynamique des pages et interaction avec les formulaires.
+
+- **Communication — API REST et contrôleurs MVC**  
+  Interaction entre les vues, les services métier et certaines fonctionnalités exposées sous forme d’API.
+
+- **Base de données — MySQL**  
+  Stockage des utilisateurs, cours, ressources, quiz, devoirs, sessions, suggestions et données de progression.
+
+- **ORM — JPA / Hibernate**  
+  Persistance des entités et gestion des relations entre les tables.
+
+- **Planification intelligente — Services Spring Boot dédiés**  
+  Génération de planning, calcul de priorité, répétition espacée et révision anti-cramming.
+
+- **Collaboration intelligente — Moteur ISMS**  
+  Matching étudiant, suggestions de collaboration, sessions d’étude et suivi enseignant.
+
+- **Calendrier interactif — FullCalendar**  
+  Affichage visuel des sessions de travail et de révision dans le planning étudiant.
+
+- **Intégration calendrier — Google Calendar API et OAuth 2.0**  
+  Connexion du compte Google, création d’événements et synchronisation des sessions.
+
+- **Intégration géographique — Google Maps Platform**  
+  Utilisation de Places API (New) et Routes API pour rechercher des lieux d’étude, récupérer des adresses réelles et calculer la distance ainsi que la durée de trajet.
+
+- **Notifications — Service de notifications interne**  
+  Information des étudiants et enseignants après génération, acceptation, rappel ou replanification.
+
+- **DevOps — Docker et Docker Compose**  
+  Conteneurisation, lancement de l’environnement technique et reproductibilité.
+
+- **Versioning — Git et GitHub**  
+  Gestion collaborative du code, suivi des modifications et historique du projet.
 
 ---
 
@@ -395,9 +915,14 @@ L’enseignant peut ajouter rapidement des commentaires courts sur un étudiant,
 
 ### 9.1 Environnement d’exécution
 
-Le projet a été conçu afin d’être exécuté dans un environnement reproductible et proche des conditions de production.  
-Pour cela, une approche hybride a été adoptée : les services d’infrastructure sont conteneurisés avec Docker, tandis que le backend Spring Boot est exécuté localement pour faciliter le développement.
+Le projet a été conçu afin d’être exécuté dans un environnement reproductible et proche des conditions de production. Une approche hybride a été adoptée :
 
+- les services d’infrastructure sont lancés avec **Docker** et **Docker Compose** ;
+- le backend **Spring Boot** peut être exécuté localement avec Gradle pendant le développement ;
+- la base de données **MySQL** est utilisée pour stocker les données métier ;
+- l’interface web est rendue avec **Thymeleaf**, HTML, CSS et JavaScript.
+
+Cette organisation permet de faciliter le développement, les tests et la démonstration du projet.
 
 ---
 
@@ -405,164 +930,577 @@ Pour cela, une approche hybride a été adoptée : les services d’infrastructu
 
 Le lancement de l’application se fait en deux étapes.
 
-#### Étape 1 : démarrage des conteneurs
+#### Étape 1 : démarrage des conteneurs Docker
 
 ```bash
 docker compose up --build
 ```
-#### Étape 2 : démarrage du backend
+
+ou, pour lancer les services en arrière-plan :
+
+```bash
+docker compose up -d
+```
+
+Cette commande permet de démarrer les services nécessaires, notamment la base de données MySQL.
+
+#### Étape 2 : démarrage du backend Spring Boot
+
+Sous Linux ou macOS :
+
 ```bash
 ./gradlew bootRun
 ```
 
+Sous Windows PowerShell :
+
+```powershell
+.\gradlew bootRun
+```
+
+Une fois l’application démarrée, elle est accessible à l’adresse :
+
+```text
+http://localhost:8080
+```
+
 ---
 
+### 9.3 Commandes utiles
 
-#### 9.3 Structure du projet
+Quelques commandes utiles pour manipuler l’environnement Docker :
 
-Le projet suit une architecture en couches, conforme aux bonnes pratiques du framework Spring Boot :
+```bash
+docker compose ps
+docker compose logs -f
+docker compose down
+```
 
-- **controller/** : exposition des endpoints REST (réception des requêtes HTTP, validation des entrées, réponses JSON).
-- **service/** : implémentation de la logique métier (règles, orchestrations, traitements).
-- **repository/** : accès aux données via Spring Data JPA (CRUD, requêtes, persistance).
-- **entities/** : entités JPA représentant le modèle de données (relations `@OneToMany`, `@ManyToOne`, etc.).
-- **security/** : configuration de Spring Security, gestion des rôles et des autorisations.
-- **config/** *(si présent)* : configuration applicative (CORS, beans, mapping, etc.).
-- **resources/** : fichiers de configuration (ex : `application.yml/properties`), templates Thymeleaf, fichiers statiques.
+Commande pour compiler le projet sans lancer les tests :
+
+```bash
+./gradlew clean build -x test
+```
+
+Sous Windows :
+
+```powershell
+.\gradlew clean build -x test
+```
+
+Commande pour lancer les tests :
+
+```bash
+./gradlew test
+```
+
+Sous Windows :
+
+```powershell
+.\gradlew test
+```
+
+---
+
+### 9.4 Structure du projet
+
+Le projet suit une architecture en couches, conforme aux bonnes pratiques du framework Spring Boot.
+
+```text
+src/main/java/org/example/devopslearning/
+- controllers/
+- services/
+- repositories/
+- entities/
+- config/
+- security/
+- scheduling/
+```
+
+Les responsabilités sont séparées de la manière suivante :
+
+- **controllers/** : réception des requêtes HTTP, gestion des routes MVC et REST ;
+- **services/** : logique métier, règles fonctionnelles, orchestration des traitements ;
+- **repositories/** : accès aux données via Spring Data JPA ;
+- **entities/** : entités JPA représentant les tables de la base de données ;
+- **security/** : configuration de Spring Security et gestion des rôles ;
+- **config/** : configuration applicative et propriétés personnalisées ;
+- **scheduling/** : tâches planifiées et traitements automatiques ;
+- **resources/templates/** : vues Thymeleaf ;
+- **resources/static/** : fichiers CSS, JavaScript et ressources statiques.
 
 Cette organisation permet une séparation claire des responsabilités et facilite la maintenance, l’évolution et les tests.
 
 ---
 
-### 9.4 Choix techniques et justifications
+### 9.5 Choix techniques et justifications
 
-Les technologies utilisées ont été sélectionnées afin de répondre aux exigences de sécurité, de maintenabilité et d’évolutivité :
+Les technologies utilisées ont été sélectionnées afin de répondre aux exigences de sécurité, de maintenabilité et d’évolutivité.
 
-- **Spring Boot** : framework robuste permettant de développer rapidement une application structurée (injection de dépendances, configuration, écosystème mature).
-- **API REST** : séparation claire frontend/backend, facilite l’évolution (possibilité d’ajouter un autre client : mobile, SPA, etc.).
-- **Spring Security ** : authentification sécurisée et *stateless*, adaptée aux API REST, avec contrôle d’accès par rôles (**ADMIN**, **TEACHER**, **STUDENT**).
-- **MySQL** : base relationnelle fiable, adaptée aux relations entre entités (cours, utilisateurs, inscriptions, devoirs, messages…).
-- **JPA/Hibernate** : simplifie la persistance, réduit le code SQL, et permet de travailler directement avec le modèle objet.
-- **Docker + Docker Compose** : reproductibilité de l’environnement (DB + outils), simplifie l’installation et la démonstration du projet.
-- **Thymeleaf + JavaScript** : rendu dynamique côté serveur et interactions asynchrones (Fetch/AJAX) pour une interface web simple et légère.
+| Technologie | Justification |
+|---|---|
+| Spring Boot | Framework robuste pour développer rapidement une application structurée |
+| Spring Security | Gestion de l’authentification, des rôles et de la protection des accès |
+| Thymeleaf | Rendu dynamique côté serveur et intégration simple avec Spring MVC |
+| JavaScript | Ajout d’interactions dynamiques côté client |
+| MySQL | Base relationnelle fiable pour les utilisateurs, cours, sessions et données pédagogiques |
+| JPA / Hibernate | Persistance objet-relationnel et simplification des requêtes |
+| Docker Compose | Reproductibilité de l’environnement technique |
+| Gradle | Compilation, gestion des dépendances et lancement de l’application |
+| Google Calendar API | Synchronisation des sessions d’étude et de révision avec un agenda Google |
+| Google OAuth 2.0 | Connexion sécurisée du compte Google Calendar de l’étudiant |
+| Google Places API (New) | Recherche automatique de lieux d’étude réels |
+| Google Routes API | Calcul de distance et de temps de trajet depuis le campus |
+| FullCalendar | Affichage interactif des sessions dans un calendrier étudiant |
+
+---
+
+### 9.6 Configuration Google Calendar
+
+L’intégration Google Calendar est utilisée pour synchroniser les sessions d’étude ou de révision avec l’agenda Google de l’étudiant.
+
+Elle repose sur :
+
+- un client OAuth Google ;
+- une URI de redirection ;
+- un système de connexion Google Calendar ;
+- un stockage du token d’accès et du refresh token ;
+- un service de création d’événements.
+
+Exemple de configuration sans valeurs sensibles :
+
+```properties
+isms.google.calendar-enabled=true
+isms.google.client-id=YOUR_GOOGLE_CLIENT_ID
+isms.google.client-secret=YOUR_GOOGLE_CLIENT_SECRET
+isms.google.redirect-uri=http://localhost:8080/student/collaboration/google/callback
+isms.google.event-reminder-minutes=30
+```
+
+Les vraies clés ne doivent pas être publiées dans le dépôt GitHub.
+
+---
+
+### 9.7 Configuration Google Maps, Places et Routes
+
+L’intégration Google Maps est utilisée pour enrichir les sessions présentielles.
+
+Les APIs utilisées sont :
+
+- **Places API (New)** : recherche d’un lieu d’étude réel ;
+- **Routes API** : calcul de la distance et du temps de trajet.
+
+Exemple de configuration sans valeur sensible :
+
+```properties
+isms.google.maps-enabled=true
+isms.google.maps-api-key=YOUR_GOOGLE_MAPS_API_KEY
+isms.google.default-campus-address=200 Avenue de la République, 92000 Nanterre, France
+```
+
+Cette intégration permet au système de proposer automatiquement :
+
+- un lieu d’étude ;
+- une adresse réelle ;
+- une distance ;
+- une durée de trajet.
+
+---
+
+### 9.8 Éléments techniques liés à l’ISMS
+
+L’**Intelligent Study Matchmaking System** repose sur plusieurs composants métier :
+
+- profils de collaboration ;
+- disponibilités étudiantes ;
+- calcul de compatibilité ;
+- suggestions de collaboration ;
+- sessions d’étude ;
+- intégrations Google Calendar et Google Maps.
+
+Les principaux traitements techniques sont :
+
+1. récupération des cours accessibles à l’étudiant ;
+2. récupération des disponibilités ;
+3. calcul d’un score de matching ;
+4. création d’une suggestion ;
+5. acceptation ou refus de la suggestion ;
+6. création automatique d’une session ;
+7. enrichissement de la session avec Google Maps ;
+8. synchronisation avec Google Calendar.
+
+Cette fonctionnalité utilise principalement :
+
+- `CollaborationProfile`
+- `StudentAvailability`
+- `StudyMatchSuggestion`
+- `StudySession`
+- `GoogleCalendarConnection`
+- `StudySessionExternalIntegration`
+- `StudyMatchingEngineService`
+- `MatchingScoreService`
+- `StudySessionService`
+- `GoogleCalendarEventService`
+- `GoogleMapsStudyLocationService`
+
+---
+
+### 9.9 Éléments techniques liés à l’AWRO
+
+Le moteur **Adaptive Workload & Revision Orchestrator** repose sur un calcul de priorité et une génération automatique de sessions.
+
+Il utilise notamment :
+
+- les chapitres ;
+- la progression de l’étudiant ;
+- les résultats de QCM ;
+- les deadlines ;
+- les coefficients pédagogiques ;
+- les historiques de révision.
+
+Le score de priorité utilisé est :
+
+```text
+priorityScore =
+0.35 × urgence
++ 0.25 × difficulté
++ 0.20 × oubli
++ 0.20 × coefficient_pédagogique
+```
+
+Les principaux traitements techniques sont :
+
+1. récupération des chapitres et données de progression ;
+2. calcul du score de priorité ;
+3. sélection des chapitres prioritaires ;
+4. génération de sessions `WORK`, `REVISION` ou `MICRO` ;
+5. affichage du planning avec FullCalendar ;
+6. mise à jour après session terminée ;
+7. replanification après session manquée ;
+8. déclenchement d’une révision urgente après QCM échoué.
+
+Cette fonctionnalité utilise principalement :
+
+- `StudySession`
+- `ChapterProgress`
+- `Chapter`
+- `RevisionHistory`
+- `FailedNotion`
+- `SessionGeneratorService`
+- `PriorityScoreService`
+- `SpacedRepetitionService`
+- `StudentQcmService`
+- `ChapterProgressService`
+- `StudentPlanningController`
+- `TeacherChapterController`
+
+---
+
+### 9.10 Sécurité et bonnes pratiques
+
+Le projet utilise Spring Security pour protéger les accès selon le rôle de l’utilisateur.
+
+Les rôles principaux sont :
+
+- `ADMIN`
+- `TEACHER`
+- `STUDENT`
+
+Les bonnes pratiques appliquées ou prévues sont :
+
+- séparation des rôles ;
+- protection des routes sensibles ;
+- utilisation de services métier plutôt que de logique directement dans les contrôleurs ;
+- absence de clés API réelles dans la documentation ;
+- configuration des secrets via `application.properties` ou variables d’environnement ;
+- validation progressive des fonctionnalités par tests manuels et compilation.
+
+---
+
+
 
 
 ## 10. Perspectives
 
+Le projet présente déjà plusieurs fonctionnalités avancées autour de l’apprentissage en ligne, du suivi pédagogique et de l’accompagnement étudiant. Les nouvelles user stories ajoutées renforcent cette orientation en apportant une dimension plus intelligente, collaborative et personnalisée.
 
-### 10.1 Évolutions à moyen et long terme
-
-À plus long terme, plusieurs évolutions techniques pourraient être mises en œuvre afin d’améliorer la scalabilité et la flexibilité de la plateforme.
-
-Une première évolution consisterait à migrer vers une **architecture microservices**, permettant de découpler les différents modules (authentification, gestion des cours, analytics, etc.). Cette approche améliorerait la maintenabilité et la montée en charge.
-
-Le déploiement sur une infrastructure cloud (par exemple AWS ou Azure) permettrait également :
-- une meilleure disponibilité,
-- une élasticité des ressources,
-- une gestion facilitée de l’infrastructure.
-
-La mise en place d’un pipeline DevOps complet représenterait un objectif stratégique :
-- automatisation des tests,
-- intégration et déploiement continus,
-- monitoring et observabilité.
-
-Enfin, un renforcement de la sécurité pourrait être envisagé, notamment avec l’intégration de standards comme OAuth2, OpenID Connect et une gestion avancée des identités.
+Les perspectives d’évolution peuvent être regroupées en plusieurs axes.
 
 ---
 
-### 10.2 Intelligence artificielle et analyse de données
+### 10.1 Améliorations générales de la plateforme
 
-Le projet offre également de nombreuses perspectives dans le domaine de l’intelligence artificielle et de l’analyse des données pédagogiques.
+Plusieurs améliorations générales peuvent être envisagées pour rendre la plateforme plus complète :
 
-Parmi les évolutions possibles :
-- recommandation automatique de contenus pédagogiques adaptés aux étudiants,
-- analyse prédictive du risque de décrochage,
-- personnalisation avancée des parcours d’apprentissage,
-- assistance pédagogique intelligente,
-- analyse des comportements d’apprentissage et génération de rapports.
+- améliorer l’ergonomie globale des interfaces ;
+- ajouter davantage de tableaux de bord pour les enseignants ;
+- enrichir les statistiques de progression des étudiants ;
+- améliorer la recherche de ressources pédagogiques ;
+- renforcer les notifications et rappels automatiques ;
+- ajouter davantage de tests unitaires et d’intégration ;
+- automatiser davantage la chaîne CI/CD ;
+- améliorer la documentation API et la maintenir synchronisée avec le code.
 
-Ces améliorations permettraient de transformer la plateforme en un système intelligent, adaptatif et orienté vers la réussite des étudiants.
+---
+
+### 10.2 Perspectives pour l’Intelligent Study Matchmaking System — ISMS
+
+L’ISMS fonctionne déjà avec la génération de suggestions, la création de sessions, la synchronisation Google Calendar et l’enrichissement Google Maps. Plusieurs pistes d’amélioration restent possibles.
+
+#### Amélioration du score de matching
+
+Le score de matching pourrait être enrichi avec de nouveaux critères :
+
+- niveau académique de l’étudiant ;
+- historique de collaboration ;
+- préférences de rythme de travail ;
+- taux de participation aux sessions précédentes ;
+- compatibilité entre objectifs de révision ;
+- disponibilité réelle dans Google Calendar.
+
+Cela permettrait de proposer des partenaires encore plus pertinents.
+
+#### Gestion avancée des disponibilités
+
+Actuellement, le système se base sur les disponibilités saisies dans la plateforme. Une future version pourrait aussi vérifier directement les conflits dans Google Calendar avant de proposer une session.
+
+Cela permettrait d’éviter de proposer une session sur un créneau déjà occupé dans l’agenda personnel de l’étudiant.
+
+#### Amélioration de Google Maps
+
+L’intégration Google Maps peut être améliorée avec :
+
+- la proposition de plusieurs lieux au lieu d’un seul ;
+- le choix du lieu par l’étudiant ;
+- le filtrage par distance maximale ;
+- la prise en compte du mode de transport ;
+- l’affichage d’une carte interactive ;
+- la mémorisation des lieux préférés.
+
+#### Collaboration de groupe
+
+Une évolution possible serait de passer d’un matching entre deux étudiants à une collaboration en petit groupe.
+
+Le système pourrait alors créer automatiquement :
+
+- des groupes de 3 à 5 étudiants ;
+- des sessions de révision collectives ;
+- des groupes selon le niveau, le cours ou l’objectif ;
+- des groupes encadrés par un enseignant.
+
+---
+
+### 10.3 Perspectives pour le moteur AWRO
+
+Le moteur intelligent de charge de travail et de révision anti-cramming apporte déjà une planification automatique et personnalisée. Plusieurs améliorations peuvent être ajoutées.
+
+#### Personnalisation des créneaux
+
+Le système pourrait prendre en compte les préférences personnelles de l’étudiant :
+
+- heures préférées de travail ;
+- jours disponibles ;
+- durée maximale de travail par jour ;
+- pauses entre les sessions ;
+- contraintes personnelles ou académiques.
+
+Cela permettrait de générer un planning plus réaliste.
+
+#### Charge de travail maximale par jour
+
+Une amélioration importante serait d’ajouter un plafond strict de charge de travail quotidienne.
+
+Par exemple :
+
+- maximum 2 heures de révision par jour ;
+- pas plus de 3 sessions dans une journée ;
+- répartition automatique en cas de surcharge ;
+- décalage des sessions non prioritaires.
+
+Cette amélioration renforcerait l’objectif anti-cramming.
+
+#### Meilleure prise en compte des résultats de QCM
+
+Les notions ratées après un QCM peuvent être davantage exploitées.
+
+Une future version pourrait :
+
+- relier chaque mauvaise réponse à une notion précise ;
+- augmenter la priorité des chapitres associés ;
+- générer des micro-sessions ciblées ;
+- proposer des ressources complémentaires ;
+- adapter le planning selon les erreurs récurrentes.
+
+#### Analyse prédictive
+
+À plus long terme, le système pourrait intégrer une approche plus avancée de recommandation :
+
+- prédiction du risque de retard ;
+- estimation du risque d’échec sur un chapitre ;
+- recommandation automatique de ressources ;
+- adaptation du planning selon les performances passées ;
+- identification des périodes de surcharge.
+
+Cette évolution permettrait de transformer le moteur AWRO en véritable assistant pédagogique intelligent.
+
+
+---
+
+
+
 ## 11. Annexe – API REST
 
-Cette section présente les principaux endpoints de l’API REST développée avec Spring Boot.  
-L’API permet la gestion des utilisateurs, des cours, des ressources pédagogiques, des devoirs et de la progression des étudiants.
+Cette annexe présente les principales routes utilisées par l’application. Le projet combine des routes **MVC** retournant des vues Thymeleaf et des routes de type **REST** utilisées pour certaines actions dynamiques ou techniques.
 
-L’architecture repose sur une communication REST sécurisée via Spring Security .  
-Les requêtes nécessitent un token d’authentification envoyé dans le header :
+Les routes sont protégées selon les rôles utilisateurs :
 
-Authorization: Bearer <token>
-
----
-
-### 11.1 Authentification et sécurité
-
-Les endpoints suivants permettent la gestion de l’authentification :
-
-| Méthode | Endpoint | Description |
-|------|------|------|
-| POST | /api/auth/login | Authentification   |
-| POST | /api/auth/register | Création d’un compte utilisateur |
-
-Les rôles gérés sont :
-- ADMIN
-- TEACHER
-- STUDENT
+- `STUDENT` : étudiant connecté ;
+- `TEACHER` : enseignant connecté ;
+- `ADMIN` : administrateur ;
+- utilisateur authentifié : utilisateur connecté, quel que soit son rôle.
 
 ---
 
-### 11.2 Gestion des utilisateurs
+### 11.1 Routes générales de la plateforme
 
-| Méthode | Endpoint | Description |
-|------|------|------|
-| GET | /api/users | Liste des utilisateurs |
-| GET | /api/users/{id} | Détails d’un utilisateur |
-| PUT | /api/users/{id} | Mise à jour d’un utilisateur |
-| DELETE | /api/users/{id} | Suppression d’un utilisateur |
-
----
-
-### 11.3 Gestion des cours
-
-| Méthode | Endpoint | Description |
-|------|------|------|
-| GET | /api/courses | Liste des cours |
-| POST | /api/courses | Création d’un cours |
-| GET | /api/courses/{id} | Détails d’un cours |
-| PUT | /api/courses/{id} | Mise à jour d’un cours |
-| DELETE | /api/courses/{id} | Suppression d’un cours |
+- `GET /` — Public — Page d’accueil de la plateforme.
+- `GET /login` — Public — Page de connexion.
+- `POST /login` — Public — Authentification utilisateur.
+- `GET /register` — Public — Page d’inscription.
+- `POST /register` — Public — Création d’un compte.
+- `GET /student/dashboard` — `STUDENT` — Tableau de bord étudiant.
+- `GET /teacher/dashboard` — `TEACHER` — Tableau de bord enseignant.
+- `GET /admin/dashboard` — `ADMIN` — Tableau de bord administrateur.
 
 ---
 
-### 11.4 Ressources pédagogiques
+### 11.2 Routes liées aux cours et ressources
 
-| Méthode | Endpoint | Description |
-|------|------|------|
-| GET | /api/resources | Liste des ressources |
-| POST | /api/resources | Ajout d’une ressource |
-| GET | /api/resources/{id} | Détails d’une ressource |
-| DELETE | /api/resources/{id} | Suppression d’une ressource |
-
----
-
-### 11.5 Devoirs et soumissions
-
-| Méthode | Endpoint | Description |
-|------|------|------|
-| GET | /api/assignments | Liste des devoirs |
-| POST | /api/assignments | Création d’un devoir |
-| GET | /api/assignments/{id} | Détails d’un devoir |
-| POST | /api/submissions | Soumission d’un devoir |
-| GET | /api/submissions/{id} | Détails d’une soumission |
+- `GET /student/courses` — `STUDENT` — Liste des cours accessibles à l’étudiant.
+- `GET /student/courses/{id}` — `STUDENT` — Détail d’un cours.
+- `GET /teacher/courses` — `TEACHER` — Liste des cours de l’enseignant.
+- `GET /teacher/courses/new` — `TEACHER` — Formulaire de création d’un cours.
+- `POST /teacher/courses` — `TEACHER` — Création d’un cours.
+- `GET /teacher/courses/{id}` — `TEACHER` — Détail d’un cours côté enseignant.
+- `POST /teacher/courses/{id}/resources` — `TEACHER` — Ajout d’une ressource pédagogique.
 
 ---
 
-### 11.6 Progression et suivi
+### 11.3 Routes liées aux quiz et devoirs
 
-| Méthode | Endpoint | Description |
-|------|------|------|
-| GET | /api/progress | Progression globale |
-| GET | /api/activities | Activités des étudiants |
-| GET | /api/analytics | Indicateurs pédagogiques |
+- `GET /student/quizzes` — `STUDENT` — Liste des quiz disponibles.
+- `GET /student/quizzes/{id}` — `STUDENT` — Affichage d’un quiz.
+- `POST /student/quizzes/{id}/submit` — `STUDENT` — Soumission d’une tentative de quiz.
+- `GET /teacher/quizzes` — `TEACHER` — Liste des quiz créés par l’enseignant.
+- `POST /teacher/quizzes` — `TEACHER` — Création d’un quiz.
+- `GET /student/assignments` — `STUDENT` — Liste des devoirs.
+- `POST /student/assignments/{id}/submit` — `STUDENT` — Remise d’un devoir.
+- `GET /teacher/assignments` — `TEACHER` — Liste des devoirs côté enseignant.
 
 ---
 
+### 11.4 Routes ISMS — Intelligent Study Matchmaking System
+
+Ces routes concernent la fonctionnalité de matching intelligent entre étudiants.
+
+- `GET /student/collaboration` — `STUDENT` — Page principale de collaboration étudiante.
+- `POST /student/collaboration/profile` — `STUDENT` — Création ou mise à jour du profil de collaboration.
+- `POST /student/collaboration/availability` — `STUDENT` — Ajout d’une disponibilité étudiant.
+- `POST /student/collaboration/suggestions/generate` — `STUDENT` — Génération automatique de suggestions de collaboration.
+- `POST /student/collaboration/suggestions/{id}/accept` — `STUDENT` — Acceptation d’une suggestion reçue.
+- `POST /student/collaboration/suggestions/{id}/reject` — `STUDENT` — Refus d’une suggestion reçue.
+- `POST /student/collaboration/sessions/{id}/cancel` — `STUDENT` — Annulation d’une session d’étude.
+- `POST /student/collaboration/sessions/{id}/complete` — `STUDENT` — Marquer une session comme terminée.
+- `GET /teacher/collaboration` — `TEACHER` — Vue enseignant des collaborations.
+- `GET /teacher/collaboration/course/{courseId}/suggestions` — `TEACHER` — Suggestions liées à un cours spécifique.
+
+#### Exemple de scénario ISMS
+
+1. L’étudiant accède à `/student/collaboration`.
+2. Il configure son profil.
+3. Il ajoute une disponibilité.
+4. Il génère des suggestions.
+5. L’étudiant suggéré accepte la proposition.
+6. Une session d’étude est créée.
+7. La session peut être enrichie avec Google Maps et synchronisée avec Google Calendar.
+
+---
+
+### 11.5 Routes Google Calendar — ISMS et AWRO
+
+Ces routes permettent de connecter le compte Google Calendar de l’étudiant et de synchroniser les sessions.
+
+- `GET /student/collaboration/google/connect` — `STUDENT` — Redirection vers l’autorisation OAuth Google.
+- `GET /student/collaboration/google/callback` — `STUDENT` — Callback OAuth après autorisation Google.
+- `POST /student/collaboration/calendar/sync` — `STUDENT` — Synchronisation des sessions avec Google Calendar.
+
+Lorsqu’une session est envoyée vers Google Calendar, le système transmet notamment le titre de la session, la date et l’heure de début, la durée, le lieu, les participants lorsque disponibles et un rappel avant l’événement.
+
+---
+
+### 11.6 Routes Google Maps — ISMS et AWRO
+
+Ces routes permettent d’enrichir les sessions en présentiel avec un lieu réel et un trajet.
+
+- `POST /student/collaboration/maps/sync` — `STUDENT` — Recherche de lieux avec Places API et calcul de trajet avec Routes API.
+
+L’intégration Google Maps permet de récupérer le nom du lieu proposé, l’adresse réelle, la distance depuis le campus, la durée estimée du trajet et le statut de synchronisation Maps.
+
+---
+
+### 11.7 Routes AWRO — Moteur intelligent de charge de travail et révision anti-cramming
+
+Ces routes concernent la fonctionnalité de planification adaptative du travail étudiant.
+
+- `GET /student/planning` — `STUDENT` — Page du planning étudiant.
+- `GET /student/planning/events` — `STUDENT` — Récupération des sessions du planning pour FullCalendar.
+- `POST /student/planning/generate` — `STUDENT` — Génération automatique du planning de révision.
+- `POST /student/planning/{id}/mark-done` — `STUDENT` — Marquer une session comme terminée.
+- `POST /student/planning/{id}/mark-missed` — `STUDENT` — Marquer une session comme manquée.
+- `POST /student/planning/{id}/reschedule` — `STUDENT` — Replanifier une session.
+- `PATCH /teacher/chapters/{id}/coefficient` — `TEACHER` — Modification du coefficient pédagogique d’un chapitre.
+
+#### Exemple de scénario AWRO
+
+1. L’étudiant accède à `/student/planning`.
+2. Il clique sur la génération automatique du planning.
+3. Le système calcule les chapitres prioritaires.
+4. Des sessions `WORK`, `REVISION` ou `MICRO` sont créées.
+5. Les sessions sont affichées dans FullCalendar.
+6. L’étudiant peut marquer une session comme terminée ou manquée.
+7. Une nouvelle révision peut être planifiée automatiquement.
+
+---
+
+### 11.8 Codes de retour possibles
+
+- `200 OK` — Requête traitée avec succès.
+- `302 Found` — Redirection après une action MVC.
+- `400 Bad Request` — Données invalides.
+- `401 Unauthorized` — Utilisateur non authentifié.
+- `403 Forbidden` — Rôle insuffisant.
+- `404 Not Found` — Ressource introuvable.
+- `500 Internal Server Error` — Erreur serveur ou erreur API externe.
+
+---
+
+### 11.9 Exemples de réponses fonctionnelles
+
+#### Exemple de session ISMS synchronisée
+
+- Google Maps : `SUCCESS`.
+- Lieu proposé : Bibliothèque de l'UFR Droit et Science politique de l'Université Paris-Nanterre.
+- Adresse : Bâtiment Simone Veil, 200 Avenue de la République, 92000 Nanterre.
+- Trajet depuis le campus : 19 min.
+- Distance : 1355 m.
+- Google Calendar : `SUCCESS`.
+
+#### Exemple de planning AWRO
+
+- Session : `MICRO`.
+- Chapitre : Base de données.
+- Durée : 20 minutes.
+- Statut : `PLANNED`.
+- Objectif : révision urgente après QCM échoué.
+
+---

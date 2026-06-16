@@ -1,0 +1,92 @@
+classDiagram
+    class User {
+        Long id
+        String email
+        String firstName
+        String lastName
+        Role role
+    }
+
+    class Course {
+        Long id
+        String title
+        String description
+    }
+
+    class Chapter {
+        Long id
+        Course course
+        String title
+        Double pedagogicalCoefficient
+    }
+
+    class ChapterProgress {
+        Long id
+        User student
+        Chapter chapter
+        Double masteryLevel
+        Integer sm2Repetitions
+        Integer sm2IntervalDays
+        Double sm2EasinessFactor
+        LocalDateTime lastReviewedAt
+    }
+
+    class StudySession {
+        Long id
+        User studentA
+        Course course
+        Chapter chapter
+        LocalDateTime scheduledFor
+        Integer durationMinutes
+        String sessionType
+        String status
+        String location
+    }
+
+    class RevisionHistory {
+        Long id
+        User student
+        Chapter chapter
+        StudySession session
+        LocalDateTime reviewedAt
+        Double quality
+    }
+
+    class FailedNotion {
+        Long id
+        User student
+        Chapter chapter
+        String notion
+        LocalDateTime createdAt
+    }
+
+    class Notification {
+        Long id
+        User recipient
+        String title
+        String message
+        Boolean read
+        LocalDateTime createdAt
+    }
+
+    class StudySessionExternalIntegration {
+        Long id
+        StudySession session
+        String calendarEventId
+        String mapsStatus
+        String suggestedPlaceName
+        String suggestedPlaceAddress
+        Integer routeDurationMinutes
+        Integer routeDistanceMeters
+    }
+
+    Course "1" --> "0..*" Chapter : contains
+    User "1" --> "0..*" ChapterProgress : has progress
+    Chapter "1" --> "0..*" ChapterProgress : tracked by
+    User "1" --> "0..*" StudySession : owns
+    Chapter "1" --> "0..*" StudySession : planned for
+    StudySession "1" --> "0..1" StudySessionExternalIntegration : external data
+    StudySession "1" --> "0..*" RevisionHistory : produces
+    Chapter "1" --> "0..*" RevisionHistory : reviewed in
+    Chapter "1" --> "0..*" FailedNotion : contains
+    User "1" --> "0..*" Notification : receives

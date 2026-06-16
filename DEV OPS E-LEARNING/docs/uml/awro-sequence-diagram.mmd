@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor Student as Etudiant
+    participant Controller as StudentPlanningController
+    participant Generator as SessionGeneratorService
+    participant Priority as PriorityScoreService
+    participant Progress as ChapterProgressService
+    participant DB as Base de donnees
+    participant Calendar as FullCalendar
+
+    Student->>Controller: Generer le planning
+    Controller->>Generator: generatePlan(student)
+    Generator->>DB: recuperer cours et chapitres
+    Generator->>Progress: recuperer progression
+    Generator->>Priority: calculer score de priorite
+    Priority-->>Generator: retourner chapitres tries
+    Generator->>DB: creer sessions WORK / REVISION / MICRO
+    Controller-->>Student: redirection vers planning
+
+    Student->>Controller: afficher evenements
+    Controller->>DB: recuperer sessions planifiees
+    Controller-->>Calendar: retourner evenements JSON
+    Calendar-->>Student: afficher planning interactif

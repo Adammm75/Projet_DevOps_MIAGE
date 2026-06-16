@@ -1,0 +1,84 @@
+classDiagram
+    class User {
+        Long id
+        String email
+        String firstName
+        String lastName
+        Role role
+    }
+
+    class Course {
+        Long id
+        String title
+        String description
+    }
+
+    class CollaborationProfile {
+        Long id
+        User student
+        String preferredMode
+        String objective
+        Boolean active
+    }
+
+    class StudentAvailability {
+        Long id
+        User student
+        LocalDateTime startTime
+        LocalDateTime endTime
+        CollaborationPlaceMode placeMode
+    }
+
+    class StudyMatchSuggestion {
+        Long id
+        User requester
+        User suggestedStudent
+        Course course
+        Integer score
+        CollaborationSuggestionStatus status
+        LocalDateTime createdAt
+    }
+
+    class StudySession {
+        Long id
+        User studentA
+        User studentB
+        Course course
+        LocalDateTime scheduledFor
+        Integer durationMinutes
+        CollaborationMode mode
+        CollaborationPlaceMode placeMode
+        CollaborationSessionStatus status
+        String location
+    }
+
+    class GoogleCalendarConnection {
+        Long id
+        User student
+        String googleEmail
+        String accessToken
+        String refreshToken
+        LocalDateTime expiresAt
+    }
+
+    class StudySessionExternalIntegration {
+        Long id
+        StudySession session
+        String integrationStatus
+        String calendarEventId
+        String calendarHtmlLink
+        String mapsStatus
+        String suggestedPlaceName
+        String suggestedPlaceAddress
+        Integer routeDurationMinutes
+        Integer routeDistanceMeters
+    }
+
+    User "1" --> "0..1" CollaborationProfile : has
+    User "1" --> "0..*" StudentAvailability : defines
+    User "1" --> "0..*" StudyMatchSuggestion : requester
+    User "1" --> "0..*" StudyMatchSuggestion : suggested student
+    Course "1" --> "0..*" StudyMatchSuggestion : concerns
+    StudyMatchSuggestion "1" --> "0..1" StudySession : creates
+    StudySession "1" --> "0..1" StudySessionExternalIntegration : external data
+    User "1" --> "0..1" GoogleCalendarConnection : connects
