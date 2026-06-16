@@ -1,692 +1,837 @@
 ================================================================================
   FEATURE — ADAPTIVE WORKLOAD & REVISION ORCHESTRATOR (AWRO)
   Plateforme ISMS — DevOps E-Learning (Spring Boot 3.5.7 / Java 21)
-  Version : 2.0 — Guide complet débutant — Rédigé le 15 juin 2026
+  Version : 1.0 — Rédigé le 15 avril 2026
 ================================================================================
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-AVANT DE COMMENCER — LANCER L'APPLICATION
+1. RÉSUMÉ EXÉCUTIF
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-1. Lance Docker (MySQL doit tourner) :
-   docker compose up -d
+L'Adaptive Workload & Revision Orchestrator (AWRO) est le moteur d'intelligence
+pédagogique de la plateforme ISMS. Il génère automatiquement un plan de travail
+personnalisé pour chaque étudiant en combinant :
 
-2. Lance l'application Spring Boot :
-   ./gradlew bootRun
+  • Un algorithme de répétition espacée (SM-2) qui adapte la fréquence des
+    révisions à la maîtrise individuelle de chaque chapitre.
+  • Une formule de score de priorité multicritère (urgence, difficulté, oubli,
+    coefficient pédagogique) inspirée de la courbe d'oubli d'Ebbinghaus.
+  • Un moteur de génération de sessions planifiant automatiquement jusqu'à
+    5 sessions de travail (WORK/REVISION/MICRO) pour les chapitres les plus
+    critiques.
+  • Une intégration Google Calendar (OAuth 2.0) pour synchroniser les sessions
+    dans l'agenda de l'étudiant.
+  • Une intégration Google Maps/Places pour suggérer des lieux d'étude adaptés
+    au mode de collaboration choisi.
+  • Un système de notifications en temps réel (révision planifiée, session
+    urgente, session replanifiée).
 
-3. Ouvre ton navigateur sur :
-   http://localhost:8080
-
-4. Connecte-toi avec un compte étudiant de la base de données.
-   Exemple : un utilisateur de la seed avec ROLE_STUDENT.
-
-Tu es maintenant prêt à tester toutes les fonctionnalités ci-dessous.
-
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-C'EST QUOI L'AWRO EN 2 PHRASES ?
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-L'AWRO, c'est le "cerveau" du planning étudiant. Il répond à la question :
-"Qu'est-ce que je dois réviser aujourd'hui, dans quel ordre, et pendant combien
-de temps ?" — sans que l'étudiant ait à décider lui-même.
-
-Il génère automatiquement des sessions de travail, les planifie dans un
-calendrier visuel, et les adapte en permanence selon les résultats aux QCM.
+L'ensemble est consultable via une vue FullCalendar interactive
+(GET /student/planning) accessible uniquement aux étudiants authentifiés.
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PARTIE 1 — FONCTIONNALITÉ : GÉNÉRER MON PLANNING
+2. USER STORIES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-QU'EST-CE QUE ÇA FAIT ?
-────────────────────────
-En un seul clic, l'application analyse TOUS les chapitres de TOUS tes cours
-et génère jusqu'à 5 sessions de travail pour les chapitres les plus urgents.
+US-01  GÉNÉRATION AUTOMATIQUE DU PLANNING
+  En tant qu'étudiant, je veux que la plateforme génère automatiquement mon
+  plan de révision pour les prochains jours, afin de ne pas avoir à décider
+  moi-même par où commencer.
 
-Elle calcule un "score de priorité" pour chaque chapitre selon 4 critères :
+US-02  PRIORISATION ADAPTATIVE
+  En tant qu'étudiant, je veux que les chapitres les plus urgents (oubliés,
+  difficiles ou à fort coefficient) apparaissent en tête de mon planning, afin
+  d'optimiser mon temps de travail.
 
-  CRITÈRE 1 — URGENCE (poids : 35%)
-  ···································
-  "Depuis combien de jours t'as pas révisé ce chapitre ?"
-  - Jamais révisé         → urgence = 1.0 (maximum)
-  - Révisé il y a 1 jour  → urgence = 0.1 (faible)
-  - Révisé il y a 3 jours → urgence = 0.3
-  - Révisé il y a 7 jours → urgence = 0.6
-  - Révisé il y a 14 jours→ urgence = 0.8
-  - Plus de 14 jours      → urgence = 1.0 (maximum)
+US-03  RÉPÉTITION ESPACÉE AUTOMATIQUE
+  En tant qu'étudiant, lorsque je marque une session comme terminée, je veux
+  qu'une prochaine révision soit automatiquement planifiée à la bonne date
+  (selon l'algorithme SM-2), afin d'ancrer durablement mes connaissances.
 
-  CRITÈRE 2 — DIFFICULTÉ (poids : 25%)
-  ·······································
-  "À quel point tu maîtrises ce chapitre ?"
-  - Score QCM de 0%  → difficulté = 1.0 (très difficile pour toi)
-  - Score QCM de 50% → difficulté = 0.5
-  - Score QCM de 90% → difficulté = 0.1 (tu maîtrises bien)
-  - Jamais passé de QCM → difficulté = 1.0 (on ne sait pas, donc max)
+US-04  RÉVISION URGENTE APRÈS ÉCHEC AU QCM
+  En tant qu'étudiant ayant obtenu un score inférieur à 50 % à un QCM, je veux
+  qu'une session de révision solo soit automatiquement ajoutée à mon planning
+  dans les 2 heures, afin de corriger immédiatement mes lacunes.
 
-  CRITÈRE 3 — OUBLI (poids : 20%)
-  ··································
-  Basé sur la courbe d'Ebbinghaus (loi scientifique de l'oubli).
-  "Quelle proportion de ce que tu savais as-tu déjà oublié ?"
-  - Si tu avais eu 100% au QCM et c'était il y a 30 jours → tu as beaucoup oublié
-  - Si tu avais eu 10% et c'était il y a 2 jours → tu n'avais pas grand chose à oublier
+US-05  GESTION DES SESSIONS MANQUÉES
+  En tant qu'étudiant, si je n'ai pas pu honorer une session, je veux pouvoir
+  la marquer comme manquée, afin qu'elle soit automatiquement replanifiée 3
+  jours plus tard sans perdre mes progrès.
 
-  CRITÈRE 4 — COEFFICIENT (poids : 20%)
-  ·······································
-  "Ce chapitre compte-t-il beaucoup dans la note finale ?"
-  - Réglé par l'enseignant (entre 0.0 et 1.0)
-  - Défaut : 0.5
+US-06  VISUALISATION CALENDAIRE
+  En tant qu'étudiant, je veux consulter mon planning sous forme de calendrier
+  interactif (FullCalendar), avec les sessions colorisées selon leur type
+  (WORK/REVISION/MICRO) et les deadlines des devoirs, afin d'avoir une vue
+  globale de ma charge de travail.
 
-  SCORE FINAL = 0.35 × urgence + 0.25 × difficulté + 0.20 × oubli + 0.20 × coeff
+US-07  SYNCHRONISATION GOOGLE CALENDAR
+  En tant qu'étudiant ayant connecté son compte Google, je veux que mes sessions
+  d'étude soient automatiquement créées comme événements dans mon Google
+  Calendar (avec rappel popup), afin de recevoir des notifications sur tous mes
+  appareils.
 
-  Exemple concret :
-    Chapitre "SQL Avancé"
-    - Jamais révisé    → urgence    = 1.0
-    - Jamais de QCM    → difficulté = 1.0
-    - Jamais vu        → oubli      = 1.0
-    - Coefficient 0.8  → coefficient = 0.8
-    SCORE = 0.35×1.0 + 0.25×1.0 + 0.20×1.0 + 0.20×0.8 = 0.96 → priorité maximale
+US-08  SUGGESTION DE LIEUX D'ÉTUDE
+  En tant qu'étudiant souhaitant travailler en présentiel, je veux que la
+  plateforme me suggère automatiquement un lieu adapté à mon mode de
+  collaboration (café, bibliothèque, coworking) près du campus, avec le temps
+  de trajet à pied, afin de faciliter l'organisation logistique.
 
-SELON LE SCORE → TYPE DE SESSION CRÉÉE :
-  Score > 0.7  →  WORK      (90 minutes) — "Travail en profondeur"
-  Score > 0.4  →  REVISION  (45 minutes) — "Révision ciblée"
-  Score ≤ 0.4  →  MICRO     (20 minutes) — "Rappel rapide"
+US-09  PILOTAGE DES COEFFICIENTS (ENSEIGNANT)
+  En tant qu'enseignant, je veux pouvoir attribuer un coefficient pédagogique
+  à chaque chapitre, afin d'influencer sa priorité dans le planning
+  automatique de mes étudiants.
 
-PLANIFICATION AUTOMATIQUE :
-  Les sessions sont planifiées à partir de demain 18h00, une par jour.
-  Exemple si tu génères aujourd'hui le 15 juin :
-    Session 1 → 16 juin à 18h00 (90 min)
-    Session 2 → 17 juin à 18h00 (45 min)
-    Session 3 → 18 juin à 18h00 (20 min)
-    Session 4 → 19 juin à 18h00 (90 min)
-    Session 5 → 20 juin à 18h00 (45 min)
-
-
-COMMENT TESTER DANS L'APPLI WEB — ÉTAPE PAR ÉTAPE
-────────────────────────────────────────────────────
-
-  ÉTAPE 1 : Va sur la page planning
-  → Dans le menu, clique sur "Mon Planning"
-  → Ou tape directement dans le navigateur : http://localhost:8080/student/planning
-  → Tu vois un calendrier vide (ou avec des sessions si tu en as déjà)
-
-  ÉTAPE 2 : Clique sur le bouton "Générer mon planning"
-  → Ce bouton envoie une requête POST /student/planning/generate
-  → L'application calcule les scores en arrière-plan (quelques secondes)
-
-  ÉTAPE 3 : Ce que tu dois voir apparaître
-  → Un message vert en haut : "X session(s) planifiée(s) automatiquement !"
-  → Des événements apparaissent dans le calendrier :
-      ● Événements BLEUS    = sessions WORK (90 min, travail intensif)
-      ● Événements ORANGES  = sessions REVISION (45 min, révision)
-      ● Événements VIOLETS  = sessions MICRO (20 min, rappel rapide)
-  → Les événements commencent à partir de demain 18h
-
-  ÉTAPE 4 : Clique sur un événement pour voir les détails
-  → Tu dois voir :
-      - Le nom du chapitre à réviser
-      - L'objectif pédagogique ("Etude : [titre du chapitre]")
-      - La durée
-      - Le type de session (WORK / REVISION / MICRO)
-
-  CE QUI SE PASSE DANS LA BASE DE DONNÉES :
-  → Table "study_sessions" : 5 nouvelles lignes créées
-  → Colonne "status" = PLANNED
-  → Colonne "priority_score" = le score calculé (ex: 0.96)
-  → Colonne "type" = WORK, REVISION ou MICRO
-  → Colonne "scheduled_for" = date/heure de la session
-
-  SI RIEN NE SE PASSE / 0 SESSIONS CRÉÉES :
-  → L'étudiant n'est inscrit à aucun cours → inscris-le à un cours d'abord
-  → Les cours n'ont pas de chapitres → ajoute des chapitres via le compte prof
-  → Vérifier les logs Spring Boot dans le terminal pour voir l'erreur exacte
+US-10  ENREGISTREMENT DES NOTIONS RATÉES
+  En tant qu'étudiant, je veux que les questions auxquelles j'ai répondu
+  incorrectement lors d'un QCM soient sauvegardées comme "notions ratées",
+  afin qu'elles puissent être reprises dans les sessions de révision futures.
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PARTIE 2 — FONCTIONNALITÉ : MARQUER UNE SESSION COMME TERMINÉE (SM-2)
+3. CONTEXTE MÉTIER
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-QU'EST-CE QUE ÇA FAIT ?
-────────────────────────
-Quand tu marques une session comme terminée, deux choses se passent :
+Les étudiants MIAGE jonglent avec un grand nombre de cours et de chapitres.
+Sans aide à la priorisation, ils ont tendance à :
+  – réviser les matières qu'ils maîtrisent déjà (biais de confort),
+  – oublier les chapitres non révisés depuis trop longtemps (oubli naturel),
+  – se concentrer sur les matières récentes au détriment des matières à fort
+    coefficient.
 
-  1. La session passe au statut DONE (couleur verte dans le calendrier)
-
-  2. L'algorithme SM-2 calcule AUTOMATIQUEMENT la date de ta prochaine révision
-     et crée une nouvelle session dans le calendrier
-
-QU'EST-CE QUE L'ALGORITHME SM-2 ?
-···································
-C'est l'algorithme utilisé par Anki (l'appli de flashcards). Il adapte
-l'intervalle entre deux révisions selon ta maîtrise du chapitre.
-
-Principe : plus tu maîtrises bien un chapitre, plus l'intervalle est long.
-
-  Ta maîtrise (score QCM) → Qualité (q)
-  ≥ 90%  → q = 5 (parfait)
-  ≥ 70%  → q = 4 (bien)
-  ≥ 50%  → q = 3 (correct)
-  ≥ 30%  → q = 2 (difficile)
-  < 30%  → q = 1 (très difficile)
-
-  Calcul de l'intervalle :
-  Si q < 3 (mauvaise maîtrise) :
-    → Révision dans 1 jour (recommence depuis le début)
-
-  Si q ≥ 3 (bonne maîtrise) :
-    → 1ère fois : révision dans 1 jour
-    → 2ème fois : révision dans 6 jours
-    → 3ème fois et + : révision dans (intervalle précédent × facteur d'aisance)
-    Le facteur d'aisance commence à 2.5 et s'ajuste à chaque révision.
-
-  Exemple concret :
-    Tu fais un QCM et tu as 80% → maîtrise = 0.80 → qualité q = 4
-    C'est ta 2ème révision de ce chapitre → intervalle = 6 jours
-    → Une session REVISION est automatiquement créée dans 6 jours
-
-  Résultat visible : une notification "Prochaine révision planifiée" + une
-  nouvelle session orange dans le calendrier 6 jours plus tard.
-
-
-COMMENT TESTER DANS L'APPLI WEB — ÉTAPE PAR ÉTAPE
-────────────────────────────────────────────────────
-
-  PRÉREQUIS : tu as d'abord généré des sessions (voir Partie 1)
-
-  ÉTAPE 1 : Va sur le calendrier (/student/planning)
-  → Tu vois des sessions bleues/oranges/violettes planifiées
-
-  ÉTAPE 2 : Clique sur n'importe quelle session PLANNED
-  → Une fenêtre ou un bouton "Terminer / Marquer comme fait" apparaît
-  → Clique sur ce bouton
-
-  ÉTAPE 3 : Ce que tu dois voir
-  → Message vert : "Session terminée ! Prochaine révision planifiée automatiquement (SM-2)."
-  → La session cliquée est maintenant VERTE dans le calendrier (statut DONE)
-  → Une NOUVELLE session ORANGE (REVISION) apparaît automatiquement dans
-    le calendrier, quelques jours plus tard
-
-  ÉTAPE 4 : Vérifie la notification
-  → Clique sur la cloche de notifications (en haut à droite)
-  → Tu dois voir : "Prochaine révision planifiée — Votre prochaine révision de
-    [chapitre] est planifiée dans X jour(s) (algorithme SM-2)."
-
-  CE QUI SE PASSE DANS LA BASE DE DONNÉES :
-  → Table "study_sessions" : la session cliquée a status = DONE
-  → Table "study_sessions" : une NOUVELLE ligne créée avec type = REVISION
-    et scheduled_for = aujourd'hui + X jours (calculé par SM-2)
-  → Table "chapter_progress" : sm2_repetitions incrémenté, sm2_interval_days
-    mis à jour, sm2_easiness_factor ajusté
-  → Table "notifications" : une ligne avec type = REVISION_PLANIFIEE
+L'AWRO résout ces trois problèmes en calculant objectivement la priorité de
+chaque chapitre pour chaque étudiant et en générant un plan d'action concret,
+synchronisé avec son agenda numérique.
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PARTIE 3 — FONCTIONNALITÉ : SESSION MANQUÉE → REPLANIFICATION J+3
+4. ARCHITECTURE TECHNIQUE
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-QU'EST-CE QUE ÇA FAIT ?
-────────────────────────
-Si tu n'as pas pu faire une session (t'avais autre chose à faire, t'as oublié),
-tu peux la déclarer comme "manquée". L'application va automatiquement :
-  → Créer une COPIE IDENTIQUE de cette session, planifiée 3 jours plus tard
-  → T'envoyer une notification pour te prévenir
+Stack :  Spring Boot 3.5.7 · Java 21 · MySQL 8.0 · Thymeleaf · FullCalendar 6
+         Google Calendar API v3 · Google Places API (New) · Google Routes API v2
 
-La session originale reste dans le calendrier (marquée comme manquée),
-et la nouvelle session apparaît 3 jours après.
+4.1  Vue d'ensemble des composants
+─────────────────────────────────────────────────────────────────────────────
 
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │                    COUCHE CONTRÔLEUR (HTTP)                           │
+  │                                                                       │
+  │  StudentPlanningController     /student/planning                      │
+  │    GET  /                      → page FullCalendar                    │
+  │    GET  /events                → JSON événements (sessions+deadlines)  │
+  │    POST /generate              → génération automatique (N=5)          │
+  │    POST /{id}/mark-done        → fin de session + SM-2                 │
+  │    POST /{id}/mark-missed      → replanification J+3                   │
+  │    POST /{id}/reschedule       → replanification manuelle              │
+  │                                                                       │
+  │  TeacherChapterController      /teacher/chapters                      │
+  │    PATCH /{id}/coefficient     → mise à jour du coefficient            │
+  └───────────────────────────────────────────────────────────────────────┘
+              │                              │
+              ▼                              ▼
+  ┌───────────────────────┐    ┌─────────────────────────────────────────┐
+  │  SessionGeneratorService│    │  SpacedRepetitionService               │
+  │  • computePriorities()  │    │  • scheduleNextRevision()  [SM-2]      │
+  │  • generateSessions()   │───▶│  • computeRetention()      [Ebbinghaus]│
+  └───────────────────────┘    │  • shouldReviseNow()       [seuil SM-2] │
+              │                └─────────────────────────────────────────┘
+              │
+              ▼
+  ┌─────────────────────────┐
+  │  PriorityScoreService   │
+  │  • compute()            │
+  │    0.35 × urgence       │
+  │  + 0.25 × difficulté    │
+  │  + 0.20 × oubli         │
+  │  + 0.20 × coefficient   │
+  └─────────────────────────┘
 
-COMMENT TESTER DANS L'APPLI WEB — ÉTAPE PAR ÉTAPE
-────────────────────────────────────────────────────
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │                    COUCHE INTÉGRATION EXTERNE                         │
+  │                                                                       │
+  │  GoogleCalendarOAuthService    → refresh automatique du token OAuth   │
+  │  GoogleCalendarEventService    → création d'événements Calendar       │
+  │  GoogleMapsStudyLocationService→ Places API + Routes API (trajet)     │
+  └───────────────────────────────────────────────────────────────────────┘
 
-  ÉTAPE 1 : Va sur le calendrier (/student/planning)
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │                    COUCHE DÉCLENCHEUR RÉACTIF                         │
+  │                                                                       │
+  │  StudentQcmService.finishAttempt()                                    │
+  │    → si score < 50% : crée session MICRO solo dans 2h                 │
+  │    → sauvegarde les FailedNotions pour chaque réponse incorrecte      │
+  │    → met à jour masteryLevel dans ChapterProgress                     │
+  └───────────────────────────────────────────────────────────────────────┘
 
-  ÉTAPE 2 : Clique sur une session PLANNED
-  → Cherche le bouton "Session manquée" ou "Je n'ai pas pu"
+4.2  Fichiers source (chemins complets)
+─────────────────────────────────────────────────────────────────────────────
 
-  ÉTAPE 3 : Clique sur ce bouton
+  CONTRÔLEURS
+  ┌─ src/main/java/org/example/devopslearning/controllers/
+  │  ├── StudentPlanningController.java
+  │  └── TeacherChapterController.java
 
-  ÉTAPE 4 : Ce que tu dois voir
-  → Message vert : "Session marquée comme manquée. Une nouvelle session a
-    été planifiée dans 3 jours."
-  → Dans le calendrier, une nouvelle session identique apparaît 3 jours
-    après la date de la session originale
+  SERVICES MÉTIER
+  ┌─ src/main/java/org/example/devopslearning/services/
+  │  ├── SessionGeneratorService.java         moteur de génération
+  │  ├── PriorityScoreService.java            formule multicritère
+  │  ├── SpacedRepetitionService.java         SM-2 + Ebbinghaus
+  │  ├── StudentQcmService.java               déclencheur QCM
+  │  ├── ChapterProgressService.java          mise à jour maîtrise
+  │  ├── GoogleCalendarEventService.java      événements Calendar
+  │  ├── GoogleCalendarOAuthService.java      OAuth 2.0 token refresh
+  │  └── GoogleMapsStudyLocationService.java  Places + Routes
 
-  ÉTAPE 5 : Vérifie la notification
-  → Cloche de notifications → "Session replanifiée — Votre session [chapitre]
-    a été replanifiée dans 3 jours."
+  ENTITÉS JPA
+  ┌─ src/main/java/org/example/devopslearning/entities/
+  │  ├── StudySession.java
+  │  ├── ChapterProgress.java
+  │  ├── Chapter.java
+  │  ├── RevisionHistory.java
+  │  ├── FailedNotion.java
+  │  ├── StudySessionExternalIntegration.java
+  │  ├── GoogleCalendarConnection.java
+  │  └── Notification.java
 
-  CE QUI SE PASSE DANS LA BASE DE DONNÉES :
-  → Table "study_sessions" :
-      - La session originale : missed = true, replanification_count = 1
-      - Une NOUVELLE session créée avec scheduled_for = date_originale + 3 jours
-  → Table "notifications" : type = SESSION_REPLANIFIEE
-
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PARTIE 4 — FONCTIONNALITÉ : REPLANIFICATION MANUELLE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-QU'EST-CE QUE ÇA FAIT ?
-────────────────────────
-Tu peux choisir toi-même une nouvelle date/heure pour une session planifiée,
-sans que l'application choisisse pour toi.
-
-
-COMMENT TESTER DANS L'APPLI WEB — ÉTAPE PAR ÉTAPE
-────────────────────────────────────────────────────
-
-  ÉTAPE 1 : Clique sur une session PLANNED dans le calendrier
-
-  ÉTAPE 2 : Cherche le bouton "Replanifier" ou "Choisir une nouvelle date"
-
-  ÉTAPE 3 : Sélectionne une nouvelle date et heure dans le champ prévu
-
-  ÉTAPE 4 : Valide
-
-  ÉTAPE 5 : Ce que tu dois voir
-  → Message vert : "Session replanifiée avec succès !"
-  → L'événement s'est déplacé dans le calendrier à la nouvelle date
-
-  CE QUI SE PASSE DANS LA BASE DE DONNÉES :
-  → Table "study_sessions" : scheduled_for = nouvelle date/heure
-  → replanification_count incrémenté de 1
-
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PARTIE 5 — FONCTIONNALITÉ : QCM RATÉ → RÉVISION URGENTE DANS 2H
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-QU'EST-CE QUE ÇA FAIT ?
-────────────────────────
-Dès que tu termines un QCM avec un score inférieur à 50%, l'application :
-
-  1. Crée automatiquement une session de révision solo de 30 minutes
-     planifiée dans 2 heures (type MICRO)
-  2. T'envoie une notification d'alerte immédiate
-
-C'est le mécanisme "rattrapage urgent" — si t'as raté le QCM, révise tout
-de suite pendant que c'est frais.
-
-De plus, quel que soit ton score :
-  → Les questions auxquelles t'as répondu FAUX sont sauvegardées dans la
-    base de données (table "failed_notions") pour référence future
-
-
-COMMENT TESTER DANS L'APPLI WEB — ÉTAPE PAR ÉTAPE
-────────────────────────────────────────────────────
-
-  ÉTAPE 1 : Va sur la liste des QCM
-  → Menu → "Mes QCM" ou http://localhost:8080/student/qcm
-
-  ÉTAPE 2 : Commence un QCM disponible
-  → Clique sur "Commencer" ou "Passer le QCM"
-
-  ÉTAPE 3 : Réponds INTENTIONNELLEMENT MAL à toutes les questions
-  → L'objectif est d'avoir un score < 50%
-
-  ÉTAPE 4 : Soumets le QCM (bouton "Terminer" ou "Valider")
-
-  ÉTAPE 5 : Ce que tu dois voir sur la page de résultat
-  → Ton score affiché (ex: 20%)
-  → Éventuellement un message "Révision urgente planifiée"
-
-  ÉTAPE 6 : Reviens sur le calendrier (/student/planning)
-  → Tu dois voir une nouvelle session VIOLETTE (MICRO) planifiée
-    dans environ 2 heures à partir de maintenant
-  → Exemple : il est 14h → la session est planifiée à 16h
-
-  ÉTAPE 7 : Vérifie la notification
-  → Cloche → "Révision urgente planifiée — Votre score est inférieur à 50%.
-    Une session de révision solo a été planifiée dans 2h pour [chapitre]."
-
-  CE QUI SE PASSE DANS LA BASE DE DONNÉES :
-  → Table "study_sessions" :
-      - Une nouvelle ligne avec type = MICRO
-      - is_solo_revision = true
-      - scheduled_for = maintenant + 2 heures
-      - duration_minutes = 30
-      - learning_objective = "Révision urgente — [titre du chapitre]"
-  → Table "failed_notions" :
-      - Une ligne par question ratée, avec le texte de la question
-  → Table "chapter_progress" :
-      - mastery_level mis à jour avec ton nouveau score (ex: 0.20)
-  → Table "notifications" :
-      - type = REVISION_URGENTE
+  VUES THYMELEAF
+  └─ src/main/resources/templates/
+     └── student/planning.html               calendrier FullCalendar
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PARTIE 6 — FONCTIONNALITÉ : COEFFICIENT PAR CHAPITRE (CÔTÉ ENSEIGNANT)
+5. ALGORITHMES IMPLÉMENTÉS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-QU'EST-CE QUE ÇA FAIT ?
-────────────────────────
-En tant qu'enseignant, tu peux attribuer un coefficient (0.0 à 1.0) à chaque
-chapitre de ton cours. Ce coefficient influence directement la priorité du
-chapitre dans le planning automatique de tes étudiants.
+5.1  Formule PriorityScore (PriorityScoreService.java)
+─────────────────────────────────────────────────────────────────────────────
 
-Coefficient 1.0 = ce chapitre est très important → sera priorisé par l'AWRO
-Coefficient 0.0 = ce chapitre est optionnel → sera moins prioritaire
+  priorityScore = 0.35 × urgence
+               + 0.25 × difficulté
+               + 0.20 × oubli
+               + 0.20 × coefficient_pédagogique
 
+  ► urgence
+    Mesure le temps écoulé depuis la dernière révision (RevisionHistory).
+    Si jamais révisé → 1.0 (urgence maximale).
+    ≤1j → 0.1   ≤3j → 0.3   ≤7j → 0.6   ≤14j → 0.8   >14j → 1.0
 
-COMMENT TESTER DANS L'APPLI WEB — ÉTAPE PAR ÉTAPE
-────────────────────────────────────────────────────
+  ► difficulté
+    difficulté = 1.0 − masteryLevel
+    masteryLevel est calculé à partir des scores aux QCM liés au chapitre
+    (ChapterProgressService.updateMastery). Jamais étudié → 1.0.
 
-  PRÉREQUIS : connecte-toi avec un compte ENSEIGNANT (ROLE_TEACHER)
+  ► oubli  (courbe d'Ebbinghaus)
+    oubli = 1.0 − retention
+    retention = e^(−t / S)   (SpacedRepetitionService.computeRetention)
+    S = 2.0 + 28.0 × scoreObtenu    [stabilité, ∈ [2, 30] jours]
+    scoreObtenu = score de la dernière révision enregistrée
+    Si jamais révisé → oubli = 1.0.
 
-  ÉTAPE 1 : Va sur la gestion des chapitres
-  → Menu → "Mes Cours" → sélectionne un cours → "Gérer les chapitres"
-  → Ou directement : http://localhost:8080/teacher/chapters
+  ► coefficient
+    Poids pédagogique du chapitre, réglable par l'enseignant.
+    Chapter.coefficient ∈ [0.0, 1.0] — défaut : 0.5.
 
-  ÉTAPE 2 : Trouve un chapitre dont tu veux modifier le coefficient
+  Ordre de génération : chapitres triés par priorityScore décroissant.
+  Source : SessionGeneratorService.computePriorities()
 
-  ÉTAPE 3 : Change le coefficient à 1.0 (maximum)
-  → Sauvegarde
+5.2  Algorithme SM-2 (SpacedRepetitionService.java)
+─────────────────────────────────────────────────────────────────────────────
 
-  ÉTAPE 4 : Reconnecte-toi avec un compte ÉTUDIANT inscrit à ce cours
+  Déclenché automatiquement à chaque mark-done (POST /{id}/mark-done).
 
-  ÉTAPE 5 : Génère le planning (/student/planning → "Générer mon planning")
+  Entrée : masteryLevel ∈ [0.0, 1.0]  →  qualité q ∈ [1, 5]
+    ≥0.9 → q=5   ≥0.7 → q=4   ≥0.5 → q=3   ≥0.3 → q=2   <0.3 → q=1
 
-  RÉSULTAT ATTENDU : Le chapitre avec coefficient 1.0 doit apparaître
-  dans les premières sessions générées (priorité plus haute)
+  Mise à jour de l'état SM-2 (ChapterProgress) :
 
-  POUR VÉRIFIER L'EFFET :
-  → Compare avec un chapitre similaire mais coefficient 0.1
-  → Celui à 1.0 doit toujours arriver avant celui à 0.1 dans le planning
+    SI q < 3 :
+      n        ← 0
+      interval ← 1 (jour)
+    SINON :
+      SI n=0 : interval ← 1
+      SI n=1 : interval ← 6
+      SINON  : interval ← round(interval × EF)
+      n ← n + 1
+    FIN SI
+    EF ← EF + (0.1 − (5−q) × (0.08 + (5−q) × 0.02))
+    EF ← max(1.3, EF)
 
-  CE QUI SE PASSE DANS LA BASE DE DONNÉES :
-  → Table "chapters" : colonne "coefficient" mise à jour
-  → Au prochain "Générer mon planning" : le score de ce chapitre inclut
-    0.20 × 1.0 = 0.20 points bonus de priorité
+  Champs persistés dans chapter_progress :
+    sm2_repetitions      INT NOT NULL DEFAULT 0
+    sm2_interval_days    INT NOT NULL DEFAULT 1
+    sm2_easiness_factor  DOUBLE NOT NULL DEFAULT 2.5
 
+  Après mise à jour : création automatique d'une StudySession de type
+  REVISION planifiée à J + interval_days.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PARTIE 7 — FONCTIONNALITÉ : CALENDRIER VISUEL (FULLCALENDAR)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5.3  Décision shouldReviseNow (SpacedRepetitionService.java)
+─────────────────────────────────────────────────────────────────────────────
 
-QU'EST-CE QUE ÇA FAIT ?
-────────────────────────
-La page /student/planning affiche un calendrier interactif (comme Google
-Calendar) qui montre :
+  Retourne TRUE (révision recommandée) si :
+    a) Aucun ChapterProgress trouvé  (jamais étudié)
+    b) Status = NOT_STARTED
+    c) masteryLevel < 0.4  (maîtrise insuffisante)
+    d) lastAccessDate == null
+    e) Jours écoulés depuis lastAccessDate ≥ sm2_interval_days
 
-  1. Toutes tes sessions de travail planifiées
-  2. Les deadlines de tes devoirs
+  Utilisé par SessionGeneratorService.computePriorities() pour annoter
+  chaque chapitre et orienter le type de session généré.
 
-CODAGE COULEUR — CE QUE CHAQUE COULEUR SIGNIFIE :
+5.4  Résolution du type de session (SessionGeneratorService.java)
+─────────────────────────────────────────────────────────────────────────────
 
-  BLEU    (#0d6efd) → Session WORK planifiée (travail en profondeur, 90 min)
-  ORANGE  (#fd7e14) → Session REVISION planifiée (révision ciblée, 45 min)
-            OU deadline de devoir dans 3 à 7 jours
-  VIOLET  (#6f42c1) → Session MICRO planifiée (rappel rapide, 20 min)
-  VERT    (#198754) → Session DONE (terminée) OU deadline future (> 7 jours)
-  GRIS    (#6c757d) → Session CANCELLED (annulée) OU deadline passée
-  ROUGE   (#dc3545) → Deadline de devoir dans moins de 2 jours (URGENT !)
+  priorityScore > 0.7  →  WORK      (90 min)  — travail en profondeur
+  priorityScore > 0.4  →  REVISION  (45 min)  — révision ciblée
+  sinon                →  MICRO     (20 min)  — rappel rapide
 
-COMMENT NAVIGUER DANS LE CALENDRIER :
-  → Boutons "Mois / Semaine / Jour" pour changer la vue
-  → Flèches < > pour naviguer dans le temps
-  → Clic sur un événement pour voir ses détails
+  Créneau par défaut : J+1 à 18h00, puis J+1 par session suivante.
+  Nombre de sessions générées : max 5 (paramétrable).
 
+5.5  Déclencheur QCM (StudentQcmService.java)
+─────────────────────────────────────────────────────────────────────────────
 
-COMMENT TESTER DANS L'APPLI WEB — ÉTAPE PAR ÉTAPE
-────────────────────────────────────────────────────
+  À la fin de chaque tentative (finishAttempt) :
 
-  ÉTAPE 1 : Va sur http://localhost:8080/student/planning
-
-  ÉTAPE 2 : Génère des sessions (bouton "Générer mon planning")
-
-  ÉTAPE 3 : Vérifie les couleurs
-  → Les sessions bleues = WORK (score > 0.7, tu dois travailler en profondeur)
-  → Les sessions oranges = REVISION (score > 0.4)
-  → Les sessions violettes = MICRO (score ≤ 0.4, juste un rappel)
-
-  ÉTAPE 4 : Clique sur un événement pour voir :
-  → Le chapitre concerné
-  → La durée
-  → L'objectif pédagogique
-  → Les boutons d'action (Terminé / Manqué / Replanifier)
-
-  ÉTAPE 5 : Vérifie les deadlines
-  → Si tu as des devoirs avec une date de rendu, ils apparaissent comme
-    des événements colorés selon l'urgence (rouge = urgent, vert = lointain)
-
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PARTIE 8 — FONCTIONNALITÉ : SYNCHRONISATION GOOGLE CALENDAR
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-QU'EST-CE QUE ÇA FAIT ?
-────────────────────────
-Si tu connectes ton compte Google, toutes tes sessions planifiées sont
-automatiquement ajoutées à ton vrai Google Calendar. Tu reçois alors des
-rappels sur ton téléphone comme pour n'importe quel événement Google.
-
-IMPORTANT : Cette fonctionnalité nécessite que les clés API Google soient
-configurées dans application.yml (variables GOOGLE_CLIENT_ID, etc.).
-Sans ces clés, les sessions sont quand même créées dans l'appli,
-mais pas synchronisées vers Google.
-
-CE QUI EST ENVOYÉ À GOOGLE CALENDAR :
-  - Titre : "Session d'étude — [Nom du cours]"
-  - Description : le cours, le format, la durée, l'objectif, les participants
-  - Heure de début et de fin (calculée automatiquement)
-  - Lieu : suggéré par Google Maps (si configuré)
-  - Rappel popup : 30 minutes avant (configurable)
-  - Participants : les emails des deux étudiants (pour les sessions duo)
-
-
-COMMENT TESTER DANS L'APPLI WEB — ÉTAPE PAR ÉTAPE
-────────────────────────────────────────────────────
-
-  PRÉREQUIS : les clés API Google doivent être configurées dans application.yml
-
-  ÉTAPE 1 : Va sur la page collaboration
-  → http://localhost:8080/student/collaboration
-
-  ÉTAPE 2 : Trouve la section "Google Calendar"
-  → Clique sur "Connecter Google Calendar"
-
-  ÉTAPE 3 : Tu es redirigé vers Google
-  → Connecte-toi avec ton compte Google
-  → Autorise l'accès au calendrier
-  → Tu es redirigé vers l'appli
-
-  ÉTAPE 4 : Ce que tu dois voir
-  → Message : "Google Calendar connecté. Les événements des sessions
-    planifiées ont été synchronisés."
-
-  ÉTAPE 5 : Ouvre calendar.google.com dans un autre onglet
-  → Tes sessions planifiées doivent apparaître comme événements Google
-
-  ÉTAPE 6 : Génère de nouvelles sessions (/student/planning)
-  → Grâce au fix qu'on a appliqué, les nouvelles sessions générées
-    sont aussi automatiquement envoyées vers Google Calendar
-
-  SI ÇA NE FONCTIONNE PAS :
-  → Vérifie que GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET sont définis
-  → Vérifie que calendar-enabled: true dans application.yml
-  → Regarde les logs Spring Boot pour voir le statut de l'intégration
+  a) Calcul du score  : Σ points bonnes réponses / Σ points totaux
+  b) Mise à jour maîtrise : chapterProgressService.updateMastery(ratio)
+  c) Attribution de badge si score ≥ 50%
+  d) Enregistrement des FailedNotions (notions ratées) pour chaque
+     réponse incorrecte → table failed_notions
+  e) Si score < 50% :
+     → Création d'une StudySession MICRO solo planifiée dans 2h
+     → Notification "REVISION_URGENTE" envoyée à l'étudiant
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PARTIE 9 — FONCTIONNALITÉ : SUGGESTION DE LIEUX D'ÉTUDE (GOOGLE MAPS)
+6. BASE DE DONNÉES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-QU'EST-CE QUE ÇA FAIT ?
-────────────────────────
-Pour les sessions en présentiel (pas en remote), l'application appelle
-Google Maps pour te suggérer automatiquement un lieu d'étude adapté
-à ton mode de travail, près du campus.
+6.1  Tables principales impliquées
+─────────────────────────────────────────────────────────────────────────────
 
-SELON LE MODE DE COLLABORATION :
-  FLASH_SESSION    → Café calme pour étudier
-  PEER_TUTORING    → Bibliothèque universitaire
-  TARGETED_GROUP   → Espace de coworking étudiant
-  Autre            → Bibliothèque ou salle d'étude
+  study_sessions
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · student_a_id · student_b_id · course_id · chapter_id           │
+  │ type (MICRO/REVISION/WORK) · status (PLANNED/DONE/CANCELLED)        │
+  │ mode (FLASH_SESSION/PEER_REVISION/PEER_TUTORING/TARGETED_GROUP)     │
+  │ place_mode (REMOTE/ON_SITE) · scheduled_for · duration_minutes      │
+  │ priority_score · learning_objective · location                       │
+  │ is_solo_revision · missed · replanification_count                   │
+  └──────────────────────────────────────────────────────────────────────┘
 
-En plus, l'application calcule le temps de trajet à pied depuis le campus
-jusqu'à ce lieu.
+  chapter_progress
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · student_id · chapter_id                                         │
+  │ status (NOT_STARTED/IN_PROGRESS/COMPLETED)                           │
+  │ first_access_date · last_access_date · total_time_spent_minutes     │
+  │ mastery_level (0.0–1.0)  · updated_at                               │
+  │ sm2_repetitions (INT DEFAULT 0)                                      │
+  │ sm2_interval_days (INT DEFAULT 1)                                    │
+  │ sm2_easiness_factor (DOUBLE DEFAULT 2.5)                             │
+  │ UNIQUE (student_id, chapter_id)                                      │
+  └──────────────────────────────────────────────────────────────────────┘
 
-IMPORTANT : Fonctionne uniquement si :
-  → La session est en présentiel (place_mode = ON_SITE, pas REMOTE)
-  → La clé GOOGLE_MAPS_API_KEY est configurée dans application.yml
+  chapters
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · course_id · title · description · ordre · content_url          │
+  │ coefficient (DOUBLE, ∈[0,1])                                         │
+  └──────────────────────────────────────────────────────────────────────┘
 
-Actuellement, les sessions générées par l'AWRO sont en REMOTE par défaut,
-donc Google Maps est ignoré (statut : SKIPPED_REMOTE_SESSION).
-Pour tester Maps, il faut créer une session en présentiel manuellement
-via la fonctionnalité de collaboration.
+  revision_history
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · student_id · chapter_id · revision_date                        │
+  │ type (DEEP/MICRO/QUIZ/READING) · score_obtained (0.0–1.0)           │
+  │ duration_minutes · notes                                             │
+  └──────────────────────────────────────────────────────────────────────┘
 
+  failed_notions
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · student_id · chapter_id · tentative_id                         │
+  │ notion (VARCHAR 200) · created_at                                    │
+  └──────────────────────────────────────────────────────────────────────┘
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-RÉCAPITULATIF DES TESTS — CHECKLIST COMPLÈTE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  study_session_external_integrations
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · session_id (FK) · integration_status                           │
+  │ calendar_enabled · calendar_event_created                            │
+  │ calendar_event_id · calendar_html_link · last_error                 │
+  │ maps_enabled · maps_status · maps_last_error                        │
+  │ suggested_place_name · suggested_place_address                       │
+  │ route_duration_minutes · route_distance_meters                       │
+  └──────────────────────────────────────────────────────────────────────┘
 
-Lance l'appli (./gradlew bootRun) et coche chaque test :
+  google_calendar_connections
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · user_id (FK) · connected (BOOLEAN)                             │
+  │ access_token · refresh_token · token_expiry_time                    │
+  └──────────────────────────────────────────────────────────────────────┘
 
-□ TEST 1 — Génération du planning
-  URL : http://localhost:8080/student/planning
-  Action : Clique "Générer mon planning"
-  Résultat attendu : 5 sessions colorées apparaissent dans le calendrier
+  notifications
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ id · user_id · type · title · content · is_read · created_at        │
+  │ Types : REVISION_PLANIFIEE · REVISION_URGENTE · SESSION_REPLANIFIEE │
+  └──────────────────────────────────────────────────────────────────────┘
 
-□ TEST 2 — Session terminée (SM-2)
-  URL : http://localhost:8080/student/planning
-  Action : Clique sur une session bleue → "Terminé"
-  Résultat attendu : session verte + nouvelle session orange dans quelques jours
-  + notification "REVISION_PLANIFIEE" dans la cloche
+6.2  Contraintes notables
+─────────────────────────────────────────────────────────────────────────────
 
-□ TEST 3 — Session manquée
-  URL : http://localhost:8080/student/planning
-  Action : Clique sur une session → "Session manquée"
-  Résultat attendu : nouvelle session identique dans 3 jours
-  + notification "SESSION_REPLANIFIEE"
+  • chapter_progress est initialisé par Hibernate via ddl-auto=update.
+    Les colonnes SM-2 sont ajoutées automatiquement au démarrage de
+    l'application avec leurs valeurs DEFAULT.
 
-□ TEST 4 — Replanification manuelle
-  URL : http://localhost:8080/student/planning
-  Action : Clique sur une session → "Replanifier" → choisis une date
-  Résultat attendu : l'événement se déplace à la nouvelle date
+  • study_sessions.student_b_id est nullable (sessions solo : studentA
+    = null ou studentA=studentB pour les révisions individuelles).
 
-□ TEST 5 — QCM raté → révision urgente
-  URL : http://localhost:8080/student/qcm
-  Action : Fais un QCM en répondant tout faux → soumets
-  Résultat attendu : session MICRO violette dans 2h sur /student/planning
-  + notification "REVISION_URGENTE"
+  • Une StudySessionExternalIntegration est créée de manière idempotente
+    (getOrCreate) à chaque appel Calendar/Maps, assurant la traçabilité
+    sans doublons.
 
-□ TEST 6 — Coefficient enseignant
-  URL : http://localhost:8080/teacher/chapters (compte prof)
-  Action : Met coefficient = 1.0 sur un chapitre
-  Résultat attendu : ce chapitre en tête du planning étudiant
-
-□ TEST 7 — Calendrier visuel
-  URL : http://localhost:8080/student/planning
-  Action : Observe les couleurs et navigue entre les semaines
-  Résultat attendu : bleu=WORK, orange=REVISION, violet=MICRO, vert=DONE
-
-□ TEST 8 — Google Calendar (si clés API configurées)
-  URL : http://localhost:8080/student/collaboration
-  Action : Connecte ton compte Google → génère des sessions
-  Résultat attendu : sessions visibles dans calendar.google.com
-
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-BUGS CORRIGÉS PENDANT LE DÉVELOPPEMENT
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-  BUG 1 — Compilation bloquée
-  ·····························
-  Les méthodes computeRetention() et shouldReviseNow() étaient appelées
-  dans le code mais n'existaient pas encore.
-  FIX : Ces deux méthodes ont été ajoutées dans SpacedRepetitionService.java
-
-  BUG 2 — Sessions non synchronisées vers Google Calendar
-  ·························································
-  Quand on cliquait "Générer mon planning", les sessions étaient créées en
-  base de données mais jamais envoyées vers Google Calendar.
-  FIX : Appel à googleCalendarEventService.createMissingCalendarEventsForStudent()
-  ajouté à la fin de SessionGeneratorService.generateSessions()
-
-  BUG 3 — Erreur "Transaction rolled back" lors du QCM
-  ·····················································
-  Quand on soumettait un QCM, une erreur de transaction Spring bloquait
-  tout et rien n'était sauvegardé.
-  CAUSE : updateMastery() et awardPoints() partageaient la même transaction
-  que finishAttempt(). Si l'un plantait, toute la transaction était annulée.
-  FIX : @Transactional(propagation = REQUIRES_NEW) ajouté sur
-  ChapterProgressService.updateMastery() et BadgeEngineService.awardPoints()
-  → chaque méthode tourne dans sa propre transaction indépendante
+  • L'index composite idx_cp_student / idx_cp_chapter sur chapter_progress
+    garantit des performances optimales pour les calculs de priorité en
+    masse (N étudiants × M chapitres).
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-FICHIERS MODIFIÉS / CRÉÉS
+7. APIs EXTERNES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  services/SpacedRepetitionService.java
-    → Ajout de computeRetention() : calcule le taux d'oubli (Ebbinghaus)
-    → Ajout de shouldReviseNow() : décide si une révision est nécessaire
+7.1  Google Calendar API v3 (GoogleCalendarEventService.java)
+─────────────────────────────────────────────────────────────────────────────
 
-  services/SessionGeneratorService.java
-    → Injection de GoogleCalendarEventService
-    → Appel createMissingCalendarEventsForStudent() après génération
+  Endpoint : POST https://www.googleapis.com/calendar/v3/calendars/primary/events
 
-  services/ChapterProgressService.java
-    → updateMastery() : propagation = REQUIRES_NEW (fix transaction)
+  Authentification : OAuth 2.0 Bearer token
+  → Token refresh automatique via GoogleCalendarOAuthService.getValidAccessToken()
+  → Rafraîchissement proactif si token expiré (token_expiry_time)
+  → Scopes requis : https://www.googleapis.com/auth/calendar.events
 
-  services/BadgeEngineService.java
-    → awardPoints() : propagation = REQUIRES_NEW (fix transaction)
+  Payload envoyé :
+    summary     : "Session d'étude — [Titre du cours]"
+    description : Cours, format, durée, participants, objectif pédagogique
+    location    : lieu suggéré par Google Maps (ou "À définir")
+    start/end   : ISO 8601 avec fuseau horaire système
+    attendees   : emails des deux participants (validés par regex)
+    reminders   : popup N minutes avant (configurable via application.yml)
 
-  docs/seed_data.sql
-    → Toutes les INSERT remplacées par INSERT IGNORE (idempotent)
-    → Section chapter_progress : gestion conditionnelle des colonnes SM-2
+  Stratégie de résolution du propriétaire du calendrier :
+    1. studentA a un token connecté → utiliser son calendrier
+    2. sinon studentB  → utiliser son calendrier
+    3. aucun           → statut SKIPPED_NO_CONNECTED_USER
+
+  Idempotence : si calendar_event_created = true, aucun appel supplémentaire.
+
+  Statuts possibles dans study_session_external_integrations :
+    SUCCESS · ERROR · SKIPPED_CALENDAR_DISABLED · SKIPPED_NO_CONNECTED_USER
+
+7.2  Google Places API (New) (GoogleMapsStudyLocationService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  Endpoint : POST https://places.googleapis.com/v1/places:searchText
+
+  Headers requis :
+    X-Goog-Api-Key    : clé API Google Maps
+    X-Goog-FieldMask  : places.displayName,places.formattedAddress,places.location
+
+  Requête de recherche adaptée au mode de collaboration :
+    FLASH_SESSION    → "café calme pour étudier près de [campus]"
+    PEER_TUTORING    → "bibliothèque universitaire calme près de [campus]"
+    TARGETED_GROUP   → "espace de coworking étudiant près de [campus]"
+    autres           → "bibliothèque ou salle d'étude près de [campus]"
+
+  Adresse campus configurable via application.yml (google.default-campus-address).
+  Résultat : nom + adresse du premier lieu retourné, sauvegardé dans
+    study_session_external_integrations.suggested_place_name/address
+    et study_sessions.location.
+
+  Condition d'activation : session en présentiel (place_mode = ON_SITE)
+    et clé API valide configurée.
+
+7.3  Google Routes API v2 (GoogleMapsStudyLocationService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  Endpoint : POST https://routes.googleapis.com/directions/v2:computeRoutes
+
+  Headers requis :
+    X-Goog-Api-Key    : clé API Google Maps
+    X-Goog-FieldMask  : routes.duration,routes.distanceMeters
+
+  Calcul du trajet à pied depuis le campus vers le lieu suggéré :
+    origin      : defaultCampusAddress (application.yml)
+    destination : adresse du lieu trouvé par Places API
+    travelMode  : WALK
+
+  Résultat persisté dans study_session_external_integrations :
+    route_duration_minutes : durée en minutes (arrondi au supérieur)
+    route_distance_meters  : distance en mètres
+
+7.4  OAuth 2.0 — Connexion Google (GoogleCalendarOAuthService.java)
+─────────────────────────────────────────────────────────────────────────────
+
+  Flux standard Authorization Code Flow :
+    1. L'étudiant initie la connexion via le tableau de bord
+    2. Redirection vers https://accounts.google.com/o/oauth2/auth
+    3. Callback OAuth → échange du code contre access_token + refresh_token
+    4. Tokens sauvegardés chiffrés dans google_calendar_connections
+    5. Expiration détectée → appel automatique au token endpoint pour refresh
+
+  Données base (état actuel selon dump du 15/06/2026) :
+    4 entrées dans google_calendar_connections
+    Utilisateurs connectés : 20, 21 | Non connectés : 5, 10
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-GLOSSAIRE — TERMES TECHNIQUES EXPLIQUÉS SIMPLEMENT
+8. SÉCURITÉ ET CONTRÔLE D'ACCÈS (RBAC)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  SM-2
-  ····
-  Algorithme inventé par le Dr Piotr Wozniak (aussi utilisé par l'appli Anki).
-  Il calcule automatiquement dans combien de jours tu dois revoir quelque chose,
-  selon à quel point tu le maîtrises. Meilleure maîtrise = révision moins fréquente.
+  ROLE_STUDENT
+    • Accès complet à /student/planning (lecture + actions)
+    • Accès à /student/qcm/** (passation de QCM → déclenche AWRO)
+    • Modification uniquement de ses propres sessions (vérification isParticipant)
 
-  Courbe d'Ebbinghaus
-  ····················
-  Loi scientifique (1885) qui dit qu'on oublie exponentiellement avec le temps.
-  Sans révision, on oublie 50% en 1 jour et 80% en 1 semaine.
-  La formule : R = e^(-t/S) où t = jours passés, S = stabilité mémorielle.
+  ROLE_TEACHER
+    • Accès à /teacher/chapters → réglage des coefficients
+    • Pas d'accès au planning étudiant
 
-  MasteryLevel (niveau de maîtrise)
-  ··································
-  Nombre entre 0.0 et 1.0 représentant à quel point tu maîtrises un chapitre.
-  Il est calculé automatiquement à partir de tes scores aux QCM de ce chapitre.
-  0.0 = tu ne sais rien, 1.0 = tu maîtrises parfaitement.
+  ROLE_ADMIN
+    • Accès complet
 
-  WORK / REVISION / MICRO
-  ························
-  Les 3 types de sessions de travail :
-  - WORK (90 min) : score de priorité élevé → travail en profondeur nécessaire
-  - REVISION (45 min) : score moyen → révision ciblée suffisante
-  - MICRO (20 min) : score faible → un simple rappel suffit
+  Contrôle d'appartenance de session (StudentPlanningController.isParticipant) :
+    session.studentA.id == student.id  OR  session.studentB.id == student.id
+    → retourne HTTP 302 + message d'erreur si l'étudiant n'est pas participant
 
-  FailedNotion
-  ············
-  Une "notion ratée" = une question de QCM à laquelle tu as répondu faux.
-  Chaque réponse incorrecte est sauvegardée pour référence future
-  (pour que les prochaines sessions se concentrent sur ces lacunes).
+  Jetons OAuth Google :
+    • Stockés en base (access_token / refresh_token)
+    • Refresh automatique avant chaque appel API si token expiré
+    • L'étudiant peut connecter / déconnecter son compte à tout moment
 
-  REQUIRES_NEW
-  ············
-  Option de transaction Spring qui dit "cette méthode doit tourner dans
-  SA PROPRE transaction, indépendante de la transaction parente".
-  Utilisé pour éviter qu'une erreur dans une méthode secondaire
-  annule toute la transaction principale.
 
-  OAuth 2.0
-  ··········
-  Protocole d'autorisation utilisé pour "Se connecter avec Google".
-  L'appli obtient un "access_token" (clé temporaire) pour accéder à
-  ton calendrier Google sans jamais connaître ton mot de passe Google.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+9. ENDPOINTS API — RÉFÉRENCE COMPLÈTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Méthode  URL                              Auth            Description
+  ───────────────────────────────────────────────────────────────────────────
+  GET      /student/planning                STUDENT         Page FullCalendar
+  GET      /student/planning/events         STUDENT         Événements JSON
+  POST     /student/planning/generate       STUDENT         Génération auto (N=5)
+  POST     /student/planning/{id}/mark-done STUDENT         Session terminée + SM-2
+  POST     /student/planning/{id}/mark-missed STUDENT       Session manquée + J+3
+  POST     /student/planning/{id}/reschedule STUDENT        Replanification manuelle
+  PATCH    /teacher/chapters/{id}/coefficient TEACHER       Réglage coefficient
+
+
+  GET /student/planning/events — Format de réponse JSON :
+  ┌───────────────────────────────────────────────────────────────────┐
+  │  [{                                                               │
+  │    "id": "s-42",                                                  │
+  │    "title": "SPRING_BOOT — Alice",                                │
+  │    "start": "2026-06-16T18:00:00",                                │
+  │    "end":   "2026-06-16T19:30:00",                                │
+  │    "backgroundColor": "#0d6efd",   // bleu = WORK                │
+  │    "extendedProps": {                                             │
+  │      "type": "session",                                           │
+  │      "status": "PLANNED",                                         │
+  │      "sessionType": "WORK",                                       │
+  │      "chapter": "Introduction à Spring Boot",                     │
+  │      "objective": "Etude : Introduction à Spring Boot",           │
+  │      "durationMinutes": 90,                                       │
+  │      "sessionDbId": 42                                            │
+  │    }                                                              │
+  │  }]                                                               │
+  └───────────────────────────────────────────────────────────────────┘
+
+  Codage couleur FullCalendar :
+    #0d6efd   bleu   → WORK (en cours planifié, défaut)
+    #fd7e14   orange → REVISION (planifiée)
+    #6f42c1   violet → MICRO (planifiée)
+    #198754   vert   → DONE (terminée)
+    #6c757d   gris   → CANCELLED (annulée)
+    #dc3545   rouge  → deadline dans ≤2 jours
+    #fd7e14   orange → deadline dans ≤7 jours
+    #198754   vert   → deadline future (> 7 jours)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+10. FLUX FONCTIONNELS DÉTAILLÉS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+10.1  Flux "Générer mon planning"
+─────────────────────────────────────────────────────────────────────────────
+
+  [Étudiant clique "Générer mon planning"]
+         │
+         ▼
+  StudentPlanningController.generateSessions()
+         │
+         ▼
+  SessionGeneratorService.generateSessions(student, maxSessions=5)
+         │
+         ├─▶  coursRepository.findCoursesForStudent(student.id)
+         │    ↳ récupère tous les cours auxquels l'étudiant est inscrit
+         │
+         ├─▶  Pour chaque cours → chapterRepository.findByCourseIdOrderByOrdreAsc()
+         │
+         ├─▶  Pour chaque chapitre :
+         │    ├─▶ PriorityScoreService.compute(student, chapter)
+         │    │     → urgence (RevisionHistory)
+         │    │     → difficulté (ChapterProgress.masteryLevel)
+         │    │     → oubli (SpacedRepetitionService.computeRetention)
+         │    │     → coefficient (Chapter.coefficient)
+         │    └─▶ SpacedRepetitionService.shouldReviseNow(student, chapter)
+         │
+         ├─▶  Tri décroissant par priorityScore
+         │
+         ├─▶  Pour les N=5 premiers chapitres :
+         │    ├─▶ resolveSessionType(score) → WORK / REVISION / MICRO
+         │    ├─▶ resolveDuration(type)     → 90 / 45 / 20 min
+         │    ├─▶ nextSlot : J+1 à 18h, puis +1j par session
+         │    └─▶ studySessionRepository.save(session)
+         │
+         ▼
+  [5 sessions créées, affichées dans FullCalendar]
+
+10.2  Flux "Marquer une session terminée"
+─────────────────────────────────────────────────────────────────────────────
+
+  [Étudiant clique "Terminé" sur une session]
+         │
+         ▼
+  POST /student/planning/{id}/mark-done
+         │
+         ├─▶ Vérification isParticipant(student, session)
+         ├─▶ session.status ← DONE · session.missed ← false
+         ├─▶ studySessionRepository.save(session)
+         │
+         ▼
+  SpacedRepetitionService.scheduleNextRevision(session, student)
+         │
+         ├─▶ chapterProgressRepository.findByStudentAndChapterId()
+         │     → récupère masteryLevel → calcule qualité q
+         ├─▶ applySm2(cp, q)
+         │     → met à jour sm2Repetitions, sm2Interval, sm2EasinessFactor
+         ├─▶ chapterProgressRepository.save(cp)
+         ├─▶ createNextSession(session, intervalDays)
+         │     → nouvelle StudySession REVISION planifiée à J+interval
+         └─▶ notify(student, intervalDays, chapterTitle)
+               → Notification "REVISION_PLANIFIEE" sauvegardée
+
+10.3  Flux "Session manquée"
+─────────────────────────────────────────────────────────────────────────────
+
+  [Étudiant clique "Session manquée"]
+         │
+         ▼
+  POST /student/planning/{id}/mark-missed
+         │
+         ├─▶ session.missed ← true
+         ├─▶ session.replanificationCount ← + 1
+         ├─▶ Création d'une copie de la session planifiée à J+3
+         └─▶ Notification "SESSION_REPLANIFIEE" sauvegardée
+
+10.4  Flux "QCM raté → révision urgente"
+─────────────────────────────────────────────────────────────────────────────
+
+  [Étudiant soumet sa réponse au QCM]
+         │
+         ▼
+  StudentQcmService.finishAttempt(attemptId)
+         │
+         ├─▶ Calcul du score (points obtenus / points totaux)
+         ├─▶ ChapterProgressService.updateMastery(etudiant, chapter.id, ratio)
+         ├─▶ Enregistrement FailedNotion pour chaque réponse incorrecte
+         ├─▶ Si score ≥ 50% → BadgeEngineService.awardPoints(QCM_SUCCESS)
+         │
+         └─▶ Si score < 50% :
+               ├─▶ StudySession MICRO solo scheduledFor = now() + 2h
+               └─▶ Notification "REVISION_URGENTE"
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+11. ÉTAT D'IMPLÉMENTATION — CRITÈRES D'ACCEPTATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Critère                                          État       Fichier(s)
+  ──────────────────────────────────────────────────────────────────────────────
+  Score de priorité multicritère (4 axes)          ✅ COMPLET  PriorityScoreService
+  Courbe d'Ebbinghaus (computeRetention)           ✅ COMPLET  SpacedRepetitionService
+  Algorithme SM-2 (applySm2 + scheduleNextRevision) ✅ COMPLET  SpacedRepetitionService
+  Seuil SM-2 (shouldReviseNow)                     ✅ COMPLET  SpacedRepetitionService
+  Génération automatique de sessions (N=5)          ✅ COMPLET  SessionGeneratorService
+  Typage WORK/REVISION/MICRO selon score            ✅ COMPLET  SessionGeneratorService
+  Vue planning FullCalendar (calendrier + couleurs) ✅ COMPLET  StudentPlanningController
+  Deadlines dans le calendrier                      ✅ COMPLET  StudentPlanningController
+  mark-done → SM-2 + notification                  ✅ COMPLET  StudentPlanningController
+  mark-missed → replanification J+3 + notif        ✅ COMPLET  StudentPlanningController
+  Reschedule manuel                                 ✅ COMPLET  StudentPlanningController
+  Révision urgente QCM < 50% (session + notif)     ✅ COMPLET  StudentQcmService
+  Enregistrement FailedNotions                     ✅ COMPLET  StudentQcmService
+  Mise à jour masteryLevel après QCM               ✅ COMPLET  StudentQcmService
+  Coefficient chapitre réglable (enseignant)        ✅ COMPLET  TeacherChapterController
+  Google Calendar OAuth 2.0 + refresh token         ✅ COMPLET  GoogleCalendarOAuthService
+  Création événement Google Calendar               ✅ COMPLET  GoogleCalendarEventService
+  Rappels popup configurables                       ✅ COMPLET  GoogleCalendarEventService
+  Google Places — lieu d'étude adapté              ✅ COMPLET  GoogleMapsStudyLocationService
+  Google Routes — trajet à pied depuis campus      ✅ COMPLET  GoogleMapsStudyLocationService
+  Persistance intégration (idempotent)             ✅ COMPLET  StudySessionExternalIntegration
+  RBAC étudiant/enseignant                         ✅ COMPLET  SecurityConfig
+  Contrôle d'appartenance de session               ✅ COMPLET  StudentPlanningController
+
+  ──────────────────────────────────────────────────────────────────────────────
+  Vérification disponibilité Google Calendar        ⚠️ PARTIEL  non implémenté
+  (freebusy API — créneaux libres)                             → appel direct à 18h fixe
+  ──────────────────────────────────────────────────────────────────────────────
+  Score de faisabilité explicite                    ⚠️ PARTIEL  indirect via
+  (durée_libre + compatibilité_trajet + format)                MatchingScoreService
+  ──────────────────────────────────────────────────────────────────────────────
+  Plafond journalier 6h + pause obligatoire         ❌ ABSENT   non implémenté
+  ──────────────────────────────────────────────────────────────────────────────
+  FailedNotions → boost priorityScore               ❌ ABSENT   entité présente,
+                                                               non câblée à PriorityScoreService
+  ──────────────────────────────────────────────────────────────────────────────
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+12. GAPS IDENTIFIÉS & AMÉLIORATIONS RECOMMANDÉES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+GAP 1 — Google Calendar Freebusy (créneaux libres)
+  Impact : moyen
+  Situation actuelle : les sessions sont planifiées par défaut à J+1 18h00
+    sans vérifier si l'étudiant est réellement libre.
+  Solution recommandée :
+    Appel à POST https://www.googleapis.com/calendar/v3/freeBusy avant la
+    création de chaque session pour identifier un créneau effectivement libre.
+    Fichier à créer/modifier : GoogleCalendarEventService.java
+    Méthode à ajouter : findFirstFreeSlot(User student, LocalDateTime from,
+      int durationMinutes)
+
+GAP 2 — Plafond journalier 6h + pauses obligatoires
+  Impact : moyen
+  Situation actuelle : il est possible de générer des sessions consécutives
+    dépassant 6h de travail par jour.
+  Solution recommandée :
+    Dans SessionGeneratorService.generateSessions() :
+    – Comptabiliser la durée cumulée par journée
+    – Si cumul_j + duration > 360 min → avancer au lendemain
+    – Insérer une pause de 15 min entre deux sessions longues (≥45 min)
+
+GAP 3 — Score de faisabilité explicite (FeasibilityScore)
+  Impact : faible (qualité algorithmique)
+  Situation actuelle : le trajet (route_duration_minutes) est calculé et
+    persisté mais non intégré dans le tri des sessions.
+  Solution recommandée :
+    Créer une classe FeasibilityScoreService :
+      feasibilityScore = 0.50 × dispoDuration
+                       + 0.30 × (1 − routeDurationMinutes/60)
+                       + 0.20 × formatAdéquation
+    Intégrer ce score comme troisième critère (après priorityScore) dans
+    SessionGeneratorService.
+
+GAP 4 — FailedNotions → boost priorityScore
+  Impact : faible (amélioration pédagogique)
+  Situation actuelle : les notions ratées sont enregistrées dans failed_notions
+    mais ne sont pas lues par PriorityScoreService.
+  Solution recommandée :
+    Dans PriorityScoreService.compute() :
+      long failedCount = failedNotionRepository.countByStudentAndChapterId(...)
+      boost = Math.min(0.2, failedCount * 0.05)  // max +0.20 pts
+      score += boost
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+13. CONFIGURATION APPLICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Extrait application.yml pertinent pour l'AWRO :
+
+    google:
+      client-id: ${GOOGLE_CLIENT_ID}
+      client-secret: ${GOOGLE_CLIENT_SECRET}
+      redirect-uri: ${GOOGLE_REDIRECT_URI}
+      maps-api-key: ${GOOGLE_MAPS_API_KEY}
+      calendar-enabled: true
+      maps-enabled: true
+      event-reminder-minutes: 30
+      default-campus-address: "Université Paris Dauphine, Place du Maréchal de Lattre de Tassigny, 75016 Paris"
+
+  Variables d'environnement requises :
+    GOOGLE_CLIENT_ID         → Client ID OAuth 2.0 (Google Cloud Console)
+    GOOGLE_CLIENT_SECRET     → Client Secret OAuth 2.0
+    GOOGLE_REDIRECT_URI      → URI de redirection OAuth (ex: http://localhost:8080/oauth2/callback/google)
+    GOOGLE_MAPS_API_KEY      → Clé API activée pour Places API + Routes API
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+14. DONNÉES DE TEST (SEED)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Fichier de données fictives : docs/seed_data.sql
+  Contenu pertinent pour l'AWRO :
+
+    • 30 utilisateurs étudiants (IDs 1–30) dont 25 inscrits à des cours
+    • 13 cours dont 5 cours principaux :
+        bda1      — Introduction aux Bases de Données
+        spring1   — Spring Boot & Microservices
+        droit1    — Droit du Numérique
+        eco1      — Économie Numérique
+        ml1       — Machine Learning & IA
+    • Chapitres avec coefficients paramétrés (0.3 à 1.0)
+    • 48 entrées chapter_progress avec statuts variés (NOT_STARTED/IN_PROGRESS/COMPLETED)
+    • revision_history et study_sessions pré-remplies pour simuler un historique réaliste
+    • 4 connexions Google Calendar (users 20, 21)
+    • 6 profils de collaboration
+    • failed_notions, exams, timetable_slots pour couvrir tous les scénarios
+
+  Note technique (script) :
+    La section chapter_progress utilise PREPARE/EXECUTE MySQL pour gérer
+    conditionnellement les colonnes SM-2 (qui peuvent être absentes si
+    Hibernate n'a pas encore tourné) :
+
+      SET @sm2_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'chapter_progress'
+        AND COLUMN_NAME = 'sm2_repetitions');
+      SET @sql_sm2 = IF(@sm2_exists > 0,
+        'ALTER TABLE chapter_progress
+           MODIFY sm2_repetitions INT NOT NULL DEFAULT 0, ...',
+        'SELECT 1 -- colonnes absentes, skip');
+      PREPARE stmt_sm2 FROM @sql_sm2;
+      EXECUTE stmt_sm2;
+      DEALLOCATE PREPARE stmt_sm2;
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+15. GLOSSAIRE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  SM-2           Algorithme de répétition espacée (SuperMemo 2) : ajuste
+                 l'intervalle de révision selon la qualité de la réponse.
+
+  Ebbinghaus     Modèle de la courbe d'oubli : R = e^(-t/S), où t = temps
+                 écoulé et S = stabilité mémoire (proportionnelle au score).
+
+  PriorityScore  Score composite [0, 1] déterminant l'ordre de génération
+                 des sessions. Pondère urgence, difficulté, oubli et
+                 coefficient pédagogique.
+
+  MasteryLevel   Niveau de maîtrise d'un chapitre par l'étudiant ∈ [0.0, 1.0].
+                 Mis à jour après chaque tentative de QCM.
+
+  SessionType    Enum : WORK (90 min), REVISION (45 min), MICRO (20 min).
+  SessionStatus  Enum : PLANNED, DONE, CANCELLED.
+
+  FailedNotion   Notion spécifique manquée lors d'un QCM. Stockée par
+                 question incorrecte, permet un ciblage futur précis.
+
+  FreeBusy       API Google Calendar permettant de connaître les créneaux
+                 occupés d'un utilisateur (non implémentée — GAP 1).
+
+  OAuth 2.0      Protocole d'autorisation utilisé pour la connexion Google
+                 (Calendar). Les tokens sont rafraîchis automatiquement.
 
 ================================================================================
-  FIN DU DOCUMENT — VERSION 2.0 GUIDE DÉBUTANT
+  FIN DU DOCUMENT — ADAPTIVE WORKLOAD & REVISION ORCHESTRATOR
   Projet DevOps MIAGE · Université Paris Dauphine
 ================================================================================

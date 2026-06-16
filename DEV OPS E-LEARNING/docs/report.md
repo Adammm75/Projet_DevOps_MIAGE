@@ -5,8 +5,9 @@
 - **Nom du projet :** Elearning
 - **Auteurs :** GOUASMI Yassine, SAKHO Moussa , MEKKIOU Adam   
 - **Formation :** Master 1 MIAGE
-- **Date :** 27/02/2026
-- **Encadrant :** Poizat Pascal
+- **Date DevOps 1:** 27/02/2026
+- **Date DevOps 2:** 16/06/2026
+- **Encadrant :** Poizat Pascal & Adel Nourredine
 
 ---
 
@@ -191,9 +192,9 @@ Le projet a été organisé en sprints à l’aide de l’outil Jira.
 Chaque fonctionnalité a été modélisée sous forme de user stories et intégrée dans un sprint.  
 Le tableau Jira a permis de suivre l’avancement, la répartition des tâches et la progression du projet.
 
-![Jira Board](assets/jira/sprint1.png)
-![Jira Board](assets/jira/sprint2.png)
-![Jira Board](assets/jira/sprint3.png)
+![Jira Board](docs/assets/jira/sprint1.png)
+![Jira Board](docs/assets/jira/sprint2.png)
+![Jira Board](docs/assets/jira/sprint3.png)
 
 ---
 
@@ -203,7 +204,7 @@ Le tableau Jira a permis de suivre l’avancement, la répartition des tâches e
 
 Le diagramme suivant décrit l’architecture 3-tiers : un frontend web communiquant avec un backend Spring Boot via une API REST sécurisée, et une base MySQL. L’ensemble est conteneurisé via Docker Compose.
 
-![Diagramme d’architecture](assets/diagrams/architecture.png){width=95%}
+![Diagramme d’architecture](docs/assets/diagrams/architecture.png){width=95%}
 
 \clearpage
 
@@ -211,7 +212,7 @@ Le diagramme suivant décrit l’architecture 3-tiers : un frontend web communiq
 
 Le diagramme de classes ci-dessous représente les principales entités métier du backend ainsi que leurs relations.
 
-![Diagramme de classes backend](assets/diagrams/class-backend.png){width=95%}
+![Diagramme de classes backend](docs/assets/diagrams/class-backend.png){width=95%}
 
 \clearpage
 
@@ -219,7 +220,7 @@ Le diagramme de classes ci-dessous représente les principales entités métier 
 
 Ce diagramme présente les principales classes utilisées par l’ISMS : profils de collaboration, disponibilités, suggestions, sessions d’étude et intégrations externes Google Calendar / Google Maps.
 
-![Diagramme de classe ISMS](assets/isms-class-diagram.png){width=95%}
+![Diagramme de classe ISMS](docs/assets/isms-class-diagram.png){width=95%}
 
 \clearpage
 
@@ -227,7 +228,7 @@ Ce diagramme présente les principales classes utilisées par l’ISMS : profils
 
 Ce diagramme décrit le scénario principal : génération d’une suggestion, acceptation, création d’une session, enrichissement Google Maps et synchronisation Google Calendar.
 
-![Diagramme de séquence ISMS](assets/isms-sequence-diagram.png){width=95%}
+![Diagramme de séquence ISMS](docs/assets/isms-sequence-diagram.png){width=95%}
 
 \clearpage
 
@@ -235,7 +236,7 @@ Ce diagramme décrit le scénario principal : génération d’une suggestion, a
 
 Ce diagramme présente les principales classes utilisées par le moteur intelligent de charge de travail, de planification adaptative et de révision anti-cramming.
 
-![Diagramme de classe AWRO](assets/awro-class-diagram.png){width=95%}
+![Diagramme de classe AWRO](docs/assets/awro-class-diagram.png){width=95%}
 
 \clearpage
 
@@ -243,7 +244,7 @@ Ce diagramme présente les principales classes utilisées par le moteur intellig
 
 Ce diagramme présente le scénario principal du moteur AWRO : calcul de priorité, génération des sessions et affichage dans le calendrier étudiant.
 
-![Diagramme de séquence AWRO](assets/awro-sequence-diagram.png){width=95%}
+![Diagramme de séquence AWRO](docs/assets/awro-sequence-diagram.png){width=95%}
 
 \clearpage
 
@@ -378,6 +379,9 @@ Un enseignant souhaitant donner un retour rapide.
 
 **Scénario :**  
 L’enseignant peut ajouter rapidement des commentaires courts sur un étudiant, visibles ensuite dans le tableau de suivi.
+
+--- 
+
 ### Feature 11 — Intelligent Study Matchmaking System — ISMS (DEVOPS 2)
 
 L’**Intelligent Study Matchmaking System (ISMS)** est une fonctionnalité de collaboration intelligente entre étudiants. Son objectif est de proposer automatiquement des partenaires d’étude compatibles à partir des profils, des disponibilités, des cours suivis et des préférences de travail des étudiants.
@@ -531,6 +535,10 @@ Cette fonctionnalité apporte une valeur ajoutée importante au projet :
 - elle donne à l’enseignant une meilleure visibilité sur la collaboration entre étudiants.
 
 L’ISMS montre donc une évolution de la plateforme vers un outil plus intelligent, plus collaboratif et plus proche des besoins réels des étudiants.
+
+---
+
+
 ### Feature 12 — Moteur intelligent de charge de travail, planification adaptative et révision anti-cramming — AWRO
 
 L’**Adaptive Workload & Revision Orchestrator (AWRO)** est un moteur intelligent de planification du travail étudiant. Son objectif est d’aider chaque étudiant à organiser ses révisions de manière progressive, personnalisée et adaptée à son niveau de maîtrise, afin d’éviter les révisions de dernière minute appelées aussi **cramming**.
