@@ -39,10 +39,10 @@
 <div id="courseList" class="row">
     <div th:if="${courses == null || #lists.isEmpty(courses)}" class="col-12">
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
-                <h5 class="text-muted">Aucun cours disponible</h5>
-                <p class="text-muted">Vous n'êtes inscrit à aucun cours pour le moment.</p>
+            <div class="empty-state">
+                <img th:src="@{/img/empty-desk.jpg}" alt="" onerror="this.remove()">
+                <h5>Aucun cours pour le moment</h5>
+                <p class="mb-0">Vos cours apparaîtront ici dès que l'administration vous aura inscrit·e à une classe.</p>
             </div>
         </div>
     </div>
