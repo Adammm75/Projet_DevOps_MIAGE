@@ -115,7 +115,7 @@ public class S3StorageService {
         GetObjectRequest getObjectRequest = GetObjectRequest.builder()
                 .bucket(bucketName)
                 .key(key)
-                .responseContentDisposition("attachment; filename=\"" + fileName + "\"") // ✅ Force téléchargement
+                .responseContentDisposition("attachment; filename=\"" + fileName + "\"")
                 .build();
 
         GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()

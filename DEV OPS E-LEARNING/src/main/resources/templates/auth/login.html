@@ -1,40 +1,85 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/base :: layout(~{::body})}">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion · E-Learning MIAGE</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}"></script>
+</head>
 <body>
 
-<h2>Connexion</h2>
+<div class="auth-shell">
 
-<!-- Message de succès -->
-<div th:if="${param.registered}" class="alert alert-success">
-    Inscription réussie ! Connectez-vous maintenant.
+    <!-- Visuel -->
+    <section class="auth-visual" th:style="|background-image: url('@{/img/auth-library.jpg}')|">
+        <a class="brand" th:href="@{/}">
+            <span class="brand-mark">EL</span>
+            <span class="brand-name">E-Learning<span class="brand-sub">Master MIAGE</span></span>
+        </a>
+        <figure class="auth-quote mb-0">
+            <blockquote>Les cours, les devoirs et le suivi de la promo, au même endroit.</blockquote>
+            <figcaption>Étudiants, enseignants et administration partagent le même espace de travail.</figcaption>
+        </figure>
+    </section>
+
+    <!-- Formulaire -->
+    <main class="auth-panel">
+        <div class="auth-card">
+            <a class="auth-mobile-brand" th:href="@{/}">
+                <span class="brand-mark">EL</span>
+                <strong>E-Learning MIAGE</strong>
+            </a>
+
+            <h1>Connexion</h1>
+            <p class="lead">Entrez vos identifiants pour accéder à votre espace.</p>
+
+            <div th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></div>
+            <div th:if="${param.registered}" class="alert alert-success" role="status">
+                Votre compte a été créé. Vous pouvez vous connecter.
+            </div>
+            <div th:if="${param.logout}" class="alert alert-info" role="status">
+                Vous êtes déconnecté·e.
+            </div>
+            <div th:if="${param.error}" class="alert alert-danger" role="alert">
+                Email ou mot de passe incorrect.
+            </div>
+            <div th:if="${param.expired}" class="alert alert-warning" role="alert">
+                Votre session a expiré, merci de vous reconnecter.
+            </div>
+
+            <form th:action="@{/login}" method="post" novalidate>
+                <div class="mb-3">
+                    <label class="form-label" for="email">Adresse email</label>
+                    <input type="email" id="email" name="email" class="form-control"
+                           autocomplete="username" placeholder="prenom.nom@exemple.fr" required autofocus>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="password">Mot de passe</label>
+                    <div class="password-field">
+                        <input type="password" id="password" name="password" class="form-control pe-5"
+                               autocomplete="current-password" required>
+                        <button type="button" class="toggle-visibility" aria-label="Afficher le mot de passe">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+            </form>
+
+            <div class="auth-foot">
+                Pas encore de compte étudiant ?
+                <a th:href="@{/register}" class="fw-semibold">Créer un compte</a>
+                <p class="mt-2 mb-0 small">Les comptes enseignants sont créés par l'administration.</p>
+            </div>
+        </div>
+    </main>
 </div>
-
-<div th:if="${param.logout}" class="alert alert-info">
-    Vous avez été déconnecté.
-</div>
-
-<div th:if="${param.error}" class="alert alert-danger">
-    Email ou mot de passe incorrect.
-</div>
-
-<div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
-
-<form th:action="@{/login}" method="post" class="mt-3 col-md-4">
-
-    <div class="mb-3">
-        <label class="form-label">Email</label>
-        <input type="email" name="email" class="form-control" required>
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Mot de passe</label>
-        <input type="password" name="password" class="form-control" required>
-    </div>
-
-    <button type="submit" class="btn btn-primary">Se connecter</button>
-    <a th:href="@{/register}" class="btn btn-link">Créer un compte</a>
-</form>
 
 </body>
 </html>

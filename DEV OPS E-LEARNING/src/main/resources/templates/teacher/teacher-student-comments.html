@@ -28,14 +28,6 @@
 </div>
 
 <!-- Flash -->
-<div th:if="${success}" class="alert alert-success alert-dismissible fade show border-0 shadow-sm">
-    <i class="bi bi-check-circle-fill me-2"></i><span th:text="${success}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
-<div th:if="${error}" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
 <div class="row g-4">
 
@@ -314,9 +306,6 @@
     </div>
 </div>
 
-<style>
-    .btn-xs { padding: 0.2rem 0.5rem; font-size: 0.75rem; }
-</style>
 
 <script>
     function selectTag(btn) {

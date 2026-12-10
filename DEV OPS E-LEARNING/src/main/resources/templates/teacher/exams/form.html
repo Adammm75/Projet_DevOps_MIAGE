@@ -14,16 +14,12 @@
         </nav>
         <h2 class="mb-0">
             <i class="bi bi-calendar-plus me-2"></i>
-            <span th:text="${exam != null ? 'Modifier l\'examen' : 'Créer un examen'}"></span>
+            <span th:text="${exam != null ? 'Modifier l''examen' : 'Créer un examen'}"></span>
         </h2>
     </div>
 </div>
 
 <!-- ALERTES -->
-<div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
-    <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
 <!-- FORMULAIRE -->
 <div class="card shadow-sm">
@@ -151,7 +147,7 @@
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary">
                     <i class="bi bi-check-circle me-1"></i>
-                    <span th:text="${exam != null ? 'Enregistrer les modifications' : 'Créer l\'examen'}"></span>
+                    <span th:text="${exam != null ? 'Enregistrer les modifications' : 'Créer l''examen'}"></span>
                 </button>
                 <a th:href="@{/teacher/exams}" class="btn btn-outline-secondary">Annuler</a>
             </div>
@@ -181,7 +177,7 @@
                 chapters.forEach(ch => {
                     html += `<div class="col"><div class="form-check">
                         <input class="form-check-input" type="checkbox" name="chapterIds" value="${ch.id}" id="ch-ajax-${ch.id}">
-                        <label class="form-check-label" for="ch-ajax-${ch.id}">${ch.title}</label>
+                        <label class="form-check-label" for="ch-ajax-${ch.id}">${escapeHtml(ch.title)}</label>
                     </div></div>`;
                 });
                 html += '</div>';

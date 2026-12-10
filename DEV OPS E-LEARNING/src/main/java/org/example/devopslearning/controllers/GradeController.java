@@ -39,7 +39,7 @@ public class GradeController {
         model.addAttribute("cours", cours);
         model.addAttribute("grades", grades);
         model.addAttribute("average", average);
-        model.addAttribute("notesCount", notesCount);  // ✅ NOUVEAU
+        model.addAttribute("notesCount", notesCount);
 
         return "admin/grades/manage";
     }

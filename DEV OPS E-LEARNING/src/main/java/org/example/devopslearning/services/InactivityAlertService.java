@@ -81,7 +81,7 @@ public class InactivityAlertService {
                         List<User> teachers = coursRepository.findTeachersForCourse(courseId);
 
                         // ✅ MESSAGE PERSONNALISÉ POUR L'ÉTUDIANT
-                        String titleStudent = "⚠️ Tu es inactif(ve) dans un cours";
+                        String titleStudent = "Tu es inactif(ve) dans un cours";
                         String contentStudent = String.format(
                                 "Tu es inactif(ve) depuis %d jours dans le cours \"%s\". " +
                                         "N'oublie pas de consulter les ressources et de participer aux activités !",
@@ -94,7 +94,7 @@ public class InactivityAlertService {
                         );
 
                         // ✅ MESSAGE PERSONNALISÉ POUR LES ENSEIGNANTS
-                        String titleTeacher = "⚠️ Alerte d'inactivité : " + student.getFirstName() + " " + student.getLastName();
+                        String titleTeacher = "Alerte d'inactivité : " + student.getFirstName() + " " + student.getLastName();
                         String contentTeacher = String.format(
                                 "L'étudiant %s %s est inactif depuis %d jours dans le cours \"%s\". " +
                                         "Pensez à le contacter pour l'encourager.",
@@ -136,9 +136,9 @@ public class InactivityAlertService {
                             alertRepository.save(alert);
 
                             // ✅ MESSAGE PERSONNALISÉ POUR L'ÉTUDIANT (résolution)
-                            String titleStudent = "✅ Alerte résolue - Bravo !";
+                            String titleStudent = "Alerte résolue - Bravo !";
                             String contentStudent = String.format(
-                                    "Bravo ! Tu as repris ton activité dans le cours \"%s\". Continue comme ça ! 🎉",
+                                    "Bravo ! Tu as repris ton activité dans le cours \"%s\". Continue comme ça !",
                                     course.getTitle()
                             );
 
@@ -149,7 +149,7 @@ public class InactivityAlertService {
 
                             // ✅ MESSAGE PERSONNALISÉ POUR LES ENSEIGNANTS (résolution)
                             List<User> teachers = coursRepository.findTeachersForCourse(courseId);
-                            String titleTeacher = "✅ Reprise d'activité : " + student.getFirstName() + " " + student.getLastName();
+                            String titleTeacher = "Reprise d'activité : " + student.getFirstName() + " " + student.getLastName();
                             String contentTeacher = String.format(
                                     "L'étudiant %s %s a repris son activité dans le cours \"%s\". " +
                                             "L'alerte d'inactivité a été automatiquement fermée.",

@@ -32,7 +32,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     """, nativeQuery = true)
     long countActiveStudents();
     @Query("SELECT u FROM User u JOIN u.userRoles ur JOIN ur.role r WHERE r.name = :roleName")
-    List<User> findByRoleName(String roleName);
+    List<User> findByRoleName(@Param("roleName") String roleName);
+
+    @Query("SELECT COUNT(DISTINCT u.id) FROM User u JOIN u.userRoles ur JOIN ur.role r WHERE r.name = :roleName")
+    long countByRoleName(@Param("roleName") String roleName);
 
     // Étudiants actifs = ayant une activité dans les 30 derniers jours
     @Query("SELECT COUNT(DISTINCT sa.student.id) FROM StudentActivity sa WHERE sa.activityTime >= :since")

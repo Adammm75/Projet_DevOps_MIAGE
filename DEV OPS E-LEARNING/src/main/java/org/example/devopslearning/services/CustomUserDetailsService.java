@@ -1,17 +1,11 @@
 package org.example.devopslearning.services;
 
 import lombok.RequiredArgsConstructor;
-import org.example.devopslearning.entities.User;
 import org.example.devopslearning.repositories.UserRepository;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -19,22 +13,14 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
 
+    /**
+     * Renvoie directement l'entité {@link org.example.devopslearning.entities.User}
+     * (elle implémente UserDetails) afin que {@code @AuthenticationPrincipal User}
+     * fonctionne dans les contrôleurs et que le layout puisse afficher le nom complet.
+     */
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        // ✅ Chercher l'utilisateur par email
-        User user = userRepository.findByEmail(email)
+        return userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non trouvé : " + email));
-
-        // ✅ Récupérer les rôles directement depuis user.getUserRoles()
-        Set<GrantedAuthority> authorities = user.getUserRoles().stream()
-                .map(userRole -> new SimpleGrantedAuthority(userRole.getRole().getName()))
-                .collect(Collectors.toSet());
-
-        // ✅ Retourner le UserDetails
-        return new org.springframework.security.core.userdetails.User(
-                user.getEmail(),
-                user.getPassword(),
-                authorities
-        );
     }
 }

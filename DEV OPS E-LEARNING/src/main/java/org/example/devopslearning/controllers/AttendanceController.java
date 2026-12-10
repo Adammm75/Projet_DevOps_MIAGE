@@ -171,7 +171,7 @@ public class AttendanceController {
                 sessionId, teacher, statuses, notes);
 
         ra.addFlashAttribute("success",
-                "✅ Appel validé ! Taux : " + report.getPresenceRate() +
+                "Appel validé ! Taux : " + report.getPresenceRate() +
                         "% — Cliquez « Envoyer à l'admin » pour transmettre le rapport.");
         return "redirect:/teacher/attendance/" + sessionId;
     }
@@ -213,7 +213,7 @@ public class AttendanceController {
         reportRepository.save(report);
 
         ra.addFlashAttribute("success",
-                "📨 Rapport envoyé à " + sent + " administrateur(s) avec succès.");
+                "Rapport envoyé à " + sent + " administrateur(s) avec succès.");
         return "redirect:/teacher/attendance/" + sessionId;
     }
 
@@ -248,12 +248,12 @@ public class AttendanceController {
     // Builders message admin
     // ================================================================
     private String buildSubject(AttendanceReport r, CourseSession s) {
-        String emoji = switch (r.getAlertLevel()) {
-            case "CRITICAL" -> "🔴";
-            case "WARNING"  -> "🟡";
-            default         -> "🟢";
+        String level = switch (r.getAlertLevel()) {
+            case "CRITICAL" -> "[Critique] ";
+            case "WARNING"  -> "[À surveiller] ";
+            default         -> "";
         };
-        return emoji + " Rapport d'appel — " + s.getCourse().getCode() + " · " + s.getTitle();
+        return level + "Rapport d'appel — " + s.getCourse().getCode() + " · " + s.getTitle();
     }
 
     private String buildBody(AttendanceReport r, CourseSession s, User teacher) {
@@ -273,7 +273,7 @@ public class AttendanceController {
                 "Taux       : " + r.getPresenceRate() + "%\n" +
                 "Alerte     : " + r.getAlertLevel() + "\n" +
                 (!"NORMAL".equals(r.getAlertLevel())
-                        ? "\n⚠️ Taux de présence " +
+                        ? "\nAttention : taux de présence " +
                         ("CRITICAL".equals(r.getAlertLevel()) ? "CRITIQUE" : "INSUFFISANT") +
                         " — action recommandée.\n"
                         : "") +

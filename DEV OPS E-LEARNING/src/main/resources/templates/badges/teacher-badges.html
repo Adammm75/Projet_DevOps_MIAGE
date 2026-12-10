@@ -179,11 +179,8 @@
                         <tbody>
                         <tr th:each="sp, stat : ${overview.ranking}">
                             <td class="ps-4">
-                                <span th:if="${stat.index == 0}" style="font-size:1.2rem;">🥇</span>
-                                <span th:if="${stat.index == 1}" style="font-size:1.2rem;">🥈</span>
-                                <span th:if="${stat.index == 2}" style="font-size:1.2rem;">🥉</span>
-                                <span th:unless="${stat.index < 3}" class="text-muted small"
-                                      th:text="${stat.index + 1}">4</span>
+                                <span class="fw-semibold" th:classappend="${stat.index < 3} ? 'text-body' : 'text-muted small'"
+                                      th:text="${stat.index + 1}">1</span>
                             </td>
                             <td>
                                 <div class="fw-semibold"
@@ -242,19 +239,6 @@
     </div>
 </div>
 
-<style>
-    .kpi-card { transition: transform 0.15s; }
-    .kpi-card:hover { transform: translateY(-2px); }
-
-    .struggling-chip {
-        background:#fee2e2;
-        border:1px solid #fca5a5;
-    }
-    .badge-mini {
-        font-size:1.1rem;
-        cursor:default;
-    }
-</style>
 
 </body>
 </html>

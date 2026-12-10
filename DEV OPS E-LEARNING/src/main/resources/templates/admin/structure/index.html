@@ -7,25 +7,7 @@
 <body>
 
 <!-- Messages flash -->
-<div th:if="${success}" class="alert alert-success alert-dismissible fade show">
-    <i class="bi bi-check-circle me-2"></i><span th:text="${success}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
-<div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
-    <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
-<style>
-    .section-card {
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        transition: transform 0.3s;
-    }
-    .section-card:hover {
-        transform: translateY(-5px);
-    }
-</style>
 
 <div class="row mb-4">
     <div class="col">

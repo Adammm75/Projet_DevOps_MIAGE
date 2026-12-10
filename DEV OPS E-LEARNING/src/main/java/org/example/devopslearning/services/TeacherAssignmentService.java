@@ -84,7 +84,7 @@ public class TeacherAssignmentService {
         assignment.setDescription(description);
         assignment.setDueDate(dueDate.atZone(ZoneId.systemDefault()).toInstant());
         assignment.setMaxGrade(maxGrade != null ? maxGrade : BigDecimal.valueOf(20));
-        assignment.setCreatedBy(teacher);  // ✅ AJOUTÉ
+        assignment.setCreatedBy(teacher);
         assignment.setCreatedAt(Instant.now());
 
         return assignmentRepository.save(assignment);

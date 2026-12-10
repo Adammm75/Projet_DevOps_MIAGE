@@ -3,112 +3,57 @@
       th:replace="~{layout/base :: layout(~{::body})}">
 
 <body>
-<div class="row mb-4">
-    <div class="col">
-        <h2 class="mb-0">
-            <i class="bi bi-shield-check me-2"></i>Dashboard Administrateur
-        </h2>
-        <p class="text-muted mb-0">Vue globale de la plateforme</p>
+<section class="hero" th:style="|background-image: url('@{/img/hero-campus.jpg}')|">
+    <div class="hero-body">
+        <div class="eyebrow" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM', new java.util.Locale('fr', 'FR'))}">lundi 1 janvier</div>
+        <h1>Administration</h1>
+        <p>Vue d'ensemble de la plateforme : utilisateurs, cours et vie scolaire.</p>
+        <div class="hero-meta">
+            <div><strong th:text="${courses != null ? #lists.size(courses) : 0}">0</strong>cours</div>
+            <div><strong th:text="${teacherCount ?: 0}">0</strong>enseignants</div>
+            <div><strong th:text="${studentCount ?: 0}">0</strong>étudiants</div>
+            <div><strong th:text="${unreadMessages != null ? unreadMessages : 0}">0</strong>messages non lus</div>
+        </div>
     </div>
-</div>
+</section>
 
-<!-- Stats Cards -->
+<!-- Accès rapides -->
 <div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card border-primary">
+    <div class="col-sm-6 col-xl-3">
+        <a th:href="@{/admin/users}" class="card hover-card h-100 text-decoration-none">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Total Cours</h6>
-                        <h3 class="mb-0" th:text="${courses != null ? #lists.size(courses) : 0}">0</h3>
-                    </div>
-                    <div class="fs-1 text-primary">
-                        <i class="bi bi-book"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card border-success">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Enseignants</h6>
-                        <h3 class="mb-0">0</h3>
-                    </div>
-                    <div class="fs-1 text-success">
-                        <i class="bi bi-person-badge"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card border-info">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Étudiants</h6>
-                        <h3 class="mb-0">0</h3>
-                    </div>
-                    <div class="fs-1 text-info">
-                        <i class="bi bi-people"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <a th:href="@{/messages}" class="text-decoration-none">
-            <div class="card border-danger">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="text-muted mb-1">Messages non lus</h6>
-                            <h3 class="mb-0" th:text="${unreadMessages != null ? unreadMessages : 0}">0</h3>
-                        </div>
-                        <div class="fs-1 text-danger">
-                            <i class="bi bi-envelope-fill"></i>
-                        </div>
-                    </div>
-                </div>
+                <i class="bi bi-person-gear fs-4 text-primary"></i>
+                <h6 class="mt-2 mb-1 text-body">Utilisateurs</h6>
+                <small class="text-muted">Comptes, rôles et exports</small>
             </div>
         </a>
     </div>
-</div>
-
-<!-- Actions rapides -->
-<div class="row mb-4">
-    <div class="col">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-lightning-fill me-2"></i>Actions d'administration</h5>
-            </div>
+    <div class="col-sm-6 col-xl-3">
+        <a th:href="@{/admin/structure}" class="card hover-card h-100 text-decoration-none">
             <div class="card-body">
-                <div class="d-flex gap-2 flex-wrap">
-                    <a th:href="@{/admin/users}" class="btn btn-primary">
-                        <i class="bi bi-person-plus me-2"></i>Gérer les utilisateurs
-                    </a>
-                    <a th:href="@{/admin/structure}" class="btn btn-success">
-                        <i class="bi bi-diagram-3 me-2"></i>Structure pédagogique
-                    </a>
-                    <a th:href="@{/admin/courses}" class="btn btn-secondary">
-                        <i class="bi bi-collection me-2"></i>Tous les cours
-                    </a>
-                    <!-- ✅ NOUVEAU BOUTON AUDIT -->
-                    <a th:href="@{/admin/audit}" class="btn btn-warning">
-                        <i class="bi bi-clock-history me-2"></i>Historique / Audit
-                    </a>
-                    <a th:href="@{/messages}" class="btn btn-outline-danger">
-                        <i class="bi bi-envelope me-2"></i>Messagerie
-                    </a>
-                </div>
+                <i class="bi bi-diagram-3 fs-4 text-primary"></i>
+                <h6 class="mt-2 mb-1 text-body">Filières &amp; classes</h6>
+                <small class="text-muted">Parcours, niveaux et inscriptions</small>
             </div>
-        </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a th:href="@{/admin/attendance}" class="card hover-card h-100 text-decoration-none">
+            <div class="card-body">
+                <i class="bi bi-clipboard-data fs-4 text-primary"></i>
+                <h6 class="mt-2 mb-1 text-body">Rapports d'appel</h6>
+                <small class="text-muted">Présences et justificatifs</small>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a th:href="@{/admin/audit}" class="card hover-card h-100 text-decoration-none">
+            <div class="card-body">
+                <i class="bi bi-clock-history fs-4 text-primary"></i>
+                <h6 class="mt-2 mb-1 text-body">Journal d'audit</h6>
+                <small class="text-muted">Historique des modifications</small>
+            </div>
+        </a>
     </div>
 </div>
 

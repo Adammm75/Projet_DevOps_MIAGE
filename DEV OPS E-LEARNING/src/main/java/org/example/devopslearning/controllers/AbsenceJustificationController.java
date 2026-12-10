@@ -59,7 +59,7 @@ public class AbsenceJustificationController {
             }
 
             justificationService.submit(attendanceId, student, reason, fileUrl);
-            ra.addFlashAttribute("success", "✅ Justificatif soumis avec succès. L'administration a été notifiée.");
+            ra.addFlashAttribute("success", "Justificatif soumis avec succès. L'administration a été notifiée.");
         } catch (Exception e) {
             ra.addFlashAttribute("error", "Erreur : " + e.getMessage());
         }
@@ -90,8 +90,8 @@ public class AbsenceJustificationController {
             boolean approved = "APPROVED".equals(decision);
             justificationService.review(id, admin, approved, adminComment);
             ra.addFlashAttribute("success", approved
-                    ? "✅ Justificatif approuvé — l'absence a été convertie en présence."
-                    : "❌ Justificatif refusé — l'étudiant a été notifié.");
+                    ? "Justificatif approuvé — l'absence a été convertie en présence."
+                    : "Justificatif refusé — l'étudiant a été notifié.");
         } catch (Exception e) {
             ra.addFlashAttribute("error", "Erreur : " + e.getMessage());
         }

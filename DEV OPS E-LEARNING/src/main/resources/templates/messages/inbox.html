@@ -160,16 +160,16 @@
                                 required>
                             <option value="">-- Sélectionnez un destinataire --</option>
 
-                            <!-- 👨‍🏫 Enseignants -->
-                            <optgroup label="👨‍🏫 Enseignants">
+                            <!-- Enseignants -->
+                            <optgroup label="Enseignants">
                                 <option th:each="teacher : ${teachers}"
                                         th:value="${teacher.email}"
                                         th:text="${teacher.firstName + ' ' + teacher.lastName + ' (' + teacher.email + ')'}">
                                 </option>
                             </optgroup>
 
-                            <!-- 👨‍🎓 Étudiants -->
-                            <optgroup label="👨‍🎓 Étudiants">
+                            <!-- Étudiants -->
+                            <optgroup label="Étudiants">
                                 <option th:each="student : ${students}"
                                         th:value="${student.email}"
                                         th:text="${student.firstName + ' ' + student.lastName + ' (' + student.email + ')'}">

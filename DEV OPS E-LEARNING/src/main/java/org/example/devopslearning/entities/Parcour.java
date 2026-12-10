@@ -14,7 +14,7 @@ import org.hibernate.annotations.OnDeleteAction;
 @Table(name = "parcours")
 public class Parcour {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)  // ✅ AJOUTÉ
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
     private Long id;
 

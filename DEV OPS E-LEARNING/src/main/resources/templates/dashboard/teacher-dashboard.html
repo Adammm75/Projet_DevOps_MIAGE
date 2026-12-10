@@ -4,28 +4,24 @@
       th:replace="~{layout/base :: layout(~{::body})}">
 
 <body>
-<div class="row mb-4">
-    <div class="col">
-        <h2 class="mb-0">
-            <i class="bi bi-person-workspace me-2"></i>Dashboard Enseignant
-        </h2>
-        <p class="text-muted mb-0">Bonjour <span th:text="${#authentication.name}">Utilisateur</span> !</p>
+<section class="hero" th:style="|background-image: url('@{/img/hero-teacher.jpg}')|">
+    <div class="hero-body">
+        <div class="eyebrow" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM', new java.util.Locale('fr', 'FR'))}">lundi 1 janvier</div>
+        <h1>Bonjour <span th:text="${@layoutInfo.firstName(#authentication)}">Paul</span></h1>
+        <p>Ce qui demande votre attention aujourd'hui, cours par cours.</p>
+        <div class="hero-meta">
+            <div><strong th:text="${courses != null ? #lists.size(courses) : 0}">0</strong>cours</div>
+            <div><strong th:text="${pendingSubmissions != null ? pendingSubmissions : 0}">0</strong>copies à corriger</div>
+            <div><strong th:text="${publishedQcm != null ? publishedQcm : 0}">0</strong>QCM publiés</div>
+            <div><strong th:text="${criticalCount != null ? criticalCount : 0}">0</strong>rappels urgents</div>
+            <div><strong th:text="${unreadMessages != null ? unreadMessages : 0}">0</strong>messages non lus</div>
+        </div>
     </div>
-</div>
-
-<!-- ✅ Messages Flash (Success/Error) -->
-<div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
-    <i class="bi bi-check-circle-fill me-2"></i><span th:text="${success}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
-<div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
+</section>
 
 
 <!-- ========================================
-     🔔 RAPPELS AUTOMATIQUES ENSEIGNANT
+     RAPPELS AUTOMATIQUES ENSEIGNANT
      ======================================== -->
 <div class="mb-4">
 
@@ -141,77 +137,8 @@
     </div>
 </div>
 
-<!-- Stats Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card border-primary">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Mes Cours</h6>
-                        <h3 class="mb-0" th:text="${courses != null ? #lists.size(courses) : 0}">0</h3>
-                    </div>
-                    <div class="fs-1 text-primary">
-                        <i class="bi bi-journal-text"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card border-warning">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Devoirs à corriger</h6>
-                        <h3 class="mb-0" th:text="${pendingSubmissions != null ? pendingSubmissions : 0}">0</h3>
-                    </div>
-                    <div class="fs-1 text-warning">
-                        <i class="bi bi-clipboard-check"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card border-info">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">QCM publiés</h6>
-                        <h3 class="mb-0" th:text="${publishedQcm != null ? publishedQcm : 0}">0</h3>
-                    </div>
-                    <div class="fs-1 text-info">
-                        <i class="bi bi-list-check"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <a th:href="@{/messages}" class="text-decoration-none">
-            <div class="card border-danger">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="text-muted mb-1">Messages non lus</h6>
-                            <h3 class="mb-0" th:text="${unreadMessages != null ? unreadMessages : 0}">0</h3>
-                        </div>
-                        <div class="fs-1 text-danger">
-                            <i class="bi bi-envelope-fill"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </a>
-    </div>
-</div>
-
 <!-- ========================================
-     📊 ANALYTICS CHAPITRES
+     ANALYTICS CHAPITRES
      ======================================== -->
 
 <!-- Alerte chapitres non ouverts -->
@@ -237,8 +164,7 @@
 <!-- Top 3 chapitres les plus échoués -->
 <div th:if="${topFailedChapters != null && !#lists.isEmpty(topFailedChapters)}"
      class="card border-0 shadow-sm mb-4">
-    <div class="card-header d-flex align-items-center gap-2 py-3"
-         style="background:linear-gradient(135deg,#ffe0e0,#fff);">
+    <div class="card-header d-flex align-items-center gap-2 py-3">
         <i class="bi bi-bar-chart-line text-danger fs-5"></i>
         <h5 class="mb-0 fw-bold">Top 3 chapitres les plus difficiles</h5>
         <small class="text-muted ms-auto">Basé sur la maîtrise moyenne des étudiants</small>
@@ -284,8 +210,7 @@
 <!-- Étudiants en difficulté -->
 <div th:if="${studentsInDifficulty != null && !#lists.isEmpty(studentsInDifficulty)}"
      class="card border-0 shadow-sm mb-4">
-    <div class="card-header d-flex align-items-center gap-2 py-3"
-         style="background:linear-gradient(135deg,#fce4e4,#fff);">
+    <div class="card-header d-flex align-items-center gap-2 py-3">
         <i class="bi bi-person-exclamation text-danger fs-5"></i>
         <h5 class="mb-0 fw-bold">Étudiants en difficulté</h5>
         <span class="badge bg-danger ms-2"
@@ -345,7 +270,7 @@
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <a th:href="@{/teacher/chapters/stats}" class="text-decoration-none">
-            <div class="card border-0 shadow-sm h-100" style="background:linear-gradient(135deg,#e3f2fd,#fff);">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body d-flex align-items-center gap-3">
                     <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
                          style="width:50px;height:50px;">
@@ -362,7 +287,7 @@
     </div>
     <div class="col-md-4">
         <a th:href="@{/teacher/qcm}" class="text-decoration-none">
-            <div class="card border-0 shadow-sm h-100" style="background:linear-gradient(135deg,#fff8e1,#fff);">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body d-flex align-items-center gap-3">
                     <div class="rounded-circle bg-warning bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
                          style="width:50px;height:50px;">
@@ -379,7 +304,7 @@
     </div>
     <div class="col-md-4">
         <a th:href="@{/teacher/progression}" class="text-decoration-none">
-            <div class="card border-0 shadow-sm h-100" style="background:linear-gradient(135deg,#e8f5e9,#fff);">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body d-flex align-items-center gap-3">
                     <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
                          style="width:50px;height:50px;">
@@ -471,25 +396,25 @@
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
-                            <!-- ✅ Voir le cours -->
+                            <!-- Voir le cours -->
                             <a th:href="@{|/teacher/courses/${c.id}|}"
                                class="btn btn-outline-info" title="Voir">
                                 <i class="bi bi-eye"></i>
                             </a>
 
-                            <!-- ✅ Modifier -->
+                            <!-- Modifier -->
                             <a th:href="@{|/teacher/courses/${c.id}/edit|}"
                                class="btn btn-outline-primary" title="Modifier">
                                 <i class="bi bi-pencil"></i>
                             </a>
 
-                            <!-- ✅ Gérer les devoirs -->
+                            <!-- Gérer les devoirs -->
                             <a th:href="@{|/teacher/assignments/course/${c.id}|}"
                                class="btn btn-outline-success" title="Devoirs">
                                 <i class="bi bi-file-earmark-text"></i>
                             </a>
 
-                            <!-- ✅ CORRIGÉ : Supprimer avec confirmation (sans th:onsubmit) -->
+                            <!-- CORRIGÉ : Supprimer avec confirmation (sans th:onsubmit) -->
                             <form th:action="@{/teacher/courses/{id}/delete(id=${c.id})}"
                                   method="post"
                                   class="delete-course-form d-inline"
@@ -544,7 +469,7 @@
     </div>
 </div>
 
-<!-- ✅ Script JavaScript pour la confirmation de suppression -->
+<!-- Script JavaScript pour la confirmation de suppression -->
 <script th:inline="javascript">
     document.addEventListener('DOMContentLoaded', function() {
         // Gérer la confirmation de suppression pour tous les formulaires de cours

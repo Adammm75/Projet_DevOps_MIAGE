@@ -27,10 +27,6 @@
 </div>
 
 <!-- Messages d'erreur -->
-<div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
 <!-- Formulaire -->
 <div class="row">
@@ -88,7 +84,7 @@
 
                     <hr class="my-4">
 
-                    <!-- ⭐ AFFECTATION AUX CLASSES -->
+                    <!-- AFFECTATION AUX CLASSES -->
                     <div class="mb-4">
                         <label class="form-label">
                             <strong><i class="bi bi-people me-2"></i>Affecter aux classes</strong>

@@ -123,7 +123,7 @@ public class StudentCourseController {
 
             if (isNowCompleted) {
                 ra.addFlashAttribute("completionSuccess",
-                        "Bravo ! Tu as marqué ce cours comme terminé. Tu peux y revenir quand tu veux. 🎉");
+                        "Bravo ! Tu as marqué ce cours comme terminé. Tu peux y revenir quand tu veux.");
             } else {
                 ra.addFlashAttribute("completionInfo",
                         "Statut réinitialisé. Continue à ton rythme !");
@@ -259,31 +259,5 @@ public class StudentCourseController {
         return "redirect:/student/courses/" + courseId + "/chapters";
     }
 
-    // ========================================
-    // SÉANCES
-    // ========================================
 
-    @GetMapping("/{courseId}/sessions")
-    public String sessions(@PathVariable Long courseId,
-                           Authentication auth,
-                           Model model,
-                           RedirectAttributes ra) {
-        try {
-            User student = userService.findByEmail(auth.getName());
-
-            if (!courseAccessService.canAccessCourse(student.getId(), courseId)) {
-                ra.addFlashAttribute("error", "Accès non autorisé");
-                return "redirect:/student/courses";
-            }
-
-            Cours course = coursService.getById(courseId);
-            model.addAttribute("course", course);
-
-            return "courses/student-course-sessions";
-
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Erreur : " + e.getMessage());
-            return "redirect:/student/courses/" + courseId;
-        }
-    }
 }

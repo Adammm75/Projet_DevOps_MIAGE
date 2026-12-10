@@ -66,19 +66,7 @@ public class TeacherResourceController {
         return "courses/teacher-resources";
     }
 
-    /**
-     * ✅ Modal/Page d'upload de ressource
-     */
-    @GetMapping("/upload")
-    public String uploadForm(
-            @RequestParam Long courseId,
-            Model model) {
 
-        Cours cours = coursService.getById(courseId);
-        model.addAttribute("cours", cours);
-
-        return "courses/resource-upload-modal";
-    }
 
     // ========================================
     // 🔄 ACTIONS (POST)

@@ -49,7 +49,7 @@
                 </button>
             </div>
         </form>
-        <!-- ✅ Bouton pour réinitialiser les filtres -->
+        <!-- Bouton pour réinitialiser les filtres -->
         <div class="mt-2" th:if="${search != null || selectedRole != null || selectedStatus != null}">
             <a th:href="@{/admin/users}" class="btn btn-sm btn-outline-secondary">
                 <i class="bi bi-x-circle me-1"></i>Réinitialiser les filtres
@@ -133,7 +133,7 @@
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>Liste des utilisateurs</h5>
                 <div class="btn-group btn-group-sm">
-                    <!-- ✅ CORRIGÉ : Lien vers route d'export -->
+                    <!-- CORRIGÉ : Lien vers route d'export -->
                     <a th:href="@{/admin/users/export}" class="btn btn-outline-primary">
                         <i class="bi bi-download me-1"></i>Exporter
                     </a>
@@ -180,7 +180,7 @@
                                 <span th:text="${u.email}">email@example.com</span>
                             </td>
                             <td>
-                                <!-- ✅ SIMPLIFIÉ : Badge par rôle -->
+                                <!-- SIMPLIFIÉ : Badge par rôle -->
                                 <span th:each="ur : ${u.userRoles}" class="me-1">
                                     <span th:if="${ur.role.name == 'ROLE_ADMIN'}" class="badge bg-warning">Admin</span>
                                     <span th:if="${ur.role.name == 'ROLE_TEACHER'}" class="badge bg-success">Enseignant</span>

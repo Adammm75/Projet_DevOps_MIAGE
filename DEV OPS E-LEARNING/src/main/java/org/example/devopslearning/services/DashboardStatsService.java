@@ -5,6 +5,7 @@ import org.example.devopslearning.dto.DashboardStatsDTO;
 import org.example.devopslearning.entities.Cours;
 import org.example.devopslearning.entities.User;
 import org.example.devopslearning.repositories.CoursRepository;
+import org.example.devopslearning.repositories.CourseEnrollmentRepository;
 import org.example.devopslearning.repositories.UserRepository;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +23,7 @@ public class DashboardStatsService {
 
     private final UserRepository userRepository;
     private final CoursRepository coursRepository;
+    private final CourseEnrollmentRepository enrollmentRepository;
 
     /**
      * Calcule toutes les statistiques pour le dashboard admin
@@ -104,18 +106,17 @@ public class DashboardStatsService {
     }
 
     /**
-     * Calcule le top 5 des cours (par ordre de création récente pour l'instant)
-     * TODO: Adapter selon le nombre réel d'étudiants par cours
+     * Top 5 des cours par nombre d'étudiants inscrits.
      */
     private List<DashboardStatsDTO.CourseActivityData> calculateTopCourses(List<Cours> allCourses) {
         return allCourses.stream()
-                .sorted(Comparator.comparing(Cours::getCreatedAt).reversed())
-                .limit(5)
                 .map(c -> new DashboardStatsDTO.CourseActivityData(
                         c.getTitle(),
                         c.getCode(),
-                        0 // TODO: Remplacer par le vrai nombre d'étudiants
+                        enrollmentRepository.countByCourseId(c.getId())
                 ))
+                .sorted(Comparator.comparingLong(DashboardStatsDTO.CourseActivityData::getStudentCount).reversed())
+                .limit(5)
                 .collect(Collectors.toList());
     }
 }

@@ -184,38 +184,7 @@ public class StudentNotificationController {
     // DÉTAILS D'UNE NOTIFICATION
     // ========================================
 
-    /**
-     * Voir les détails d'une notification
-     */
-    @GetMapping("/{notificationId}")
-    public String viewDetails(@PathVariable Long notificationId,
-                              Authentication auth,
-                              Model model,
-                              RedirectAttributes ra) {
-        try {
-            User student = userService.findByEmail(auth.getName());
-            Notification notification = notificationService.getNotification(notificationId);
 
-            // Vérifier que c'est la notification de l'étudiant
-            if (!notification.getUser().getId().equals(student.getId())) {
-                ra.addFlashAttribute("error", "Accès non autorisé");
-                return "redirect:/student/notifications";
-            }
-
-            // Marquer comme lue automatiquement
-            if (!notification.getIsRead()) {
-                notificationService.markAsRead(notificationId);
-            }
-
-            model.addAttribute("notification", notification);
-
-            return "notifications/student-notification-detail";
-
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Erreur : " + e.getMessage());
-            return "redirect:/student/notifications";
-        }
-    }
 
     // ========================================
     // API AJAX (pour le badge temps réel)

@@ -1,713 +1,346 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>ISMS - Collaboration intelligente</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 24px;
-            background: #f6f7fb;
-            color: #1f2937;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: auto;
-        }
-
-        h1 {
-            margin-bottom: 6px;
-        }
-
-        .subtitle {
-            color: #6b7280;
-            margin-bottom: 22px;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
-            gap: 18px;
-        }
-
-        .card {
-            background: white;
-            border-radius: 16px;
-            padding: 22px;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
-        }
-
-        label {
-            font-weight: 600;
-            font-size: 13px;
-            display: block;
-            margin-bottom: 6px;
-        }
-
-        input,
-        select,
-        textarea {
-            width: 100%;
-            padding: 9px;
-            border-radius: 8px;
-            border: 1px solid #d1d5db;
-            box-sizing: border-box;
-        }
-
-        textarea {
-            resize: vertical;
-        }
-
-        .field {
-            margin-bottom: 13px;
-        }
-
-        .checkbox-line {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            margin-bottom: 14px;
-        }
-
-        .checkbox-line input {
-            width: auto;
-        }
-
-        .btn {
-            border: 0;
-            border-radius: 10px;
-            padding: 10px 14px;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-block;
-            font-weight: 600;
-        }
-
-        .btn-primary {
-            background: #2563eb;
-            color: white;
-        }
-
-        .btn-success {
-            background: #16a34a;
-            color: white;
-        }
-
-        .btn-danger {
-            background: #dc2626;
-            color: white;
-        }
-
-        .btn-light {
-            background: #e5e7eb;
-            color: #111827;
-        }
-
-        .badge {
-            border-radius: 999px;
-            padding: 4px 10px;
-            background: #eef2ff;
-            color: #3730a3;
-            font-size: 12px;
-            font-weight: 700;
-            display: inline-block;
-        }
-
-        .success {
-            padding: 12px;
-            background: #dcfce7;
-            border-radius: 10px;
-            margin-bottom: 12px;
-        }
-
-        .error {
-            padding: 12px;
-            background: #fee2e2;
-            border-radius: 10px;
-            margin-bottom: 12px;
-        }
-
-        .empty {
-            color: #6b7280;
-            font-style: italic;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 12px;
-        }
-
-        td,
-        th {
-            padding: 10px;
-            border-bottom: 1px solid #e5e7eb;
-            text-align: left;
-            vertical-align: top;
-        }
-
-        th {
-            background: #f9fafb;
-            font-size: 13px;
-        }
-
-        .actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .top-links {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 18px;
-        }
-
-        .reason {
-            color: #6b7280;
-            font-size: 13px;
-            max-width: 320px;
-        }
-
-        .session-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 14px;
-        }
-
-        .session-card {
-            border: 1px solid #e5e7eb;
-            border-radius: 14px;
-            padding: 16px;
-            background: #fafafa;
-        }
-
-        .session-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .session-header h3 {
-            margin: 0;
-        }
-
-        @media (max-width: 800px) {
-            body {
-                margin: 12px;
-            }
-
-            .grid {
-                grid-template-columns: 1fr;
-            }
-
-            table {
-                font-size: 13px;
-            }
-        }
-    </style>
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::body})}">
 <body>
-<div class="container">
 
-    <h1>ISMS - Smart Peer Collaboration</h1>
-    <p class="subtitle">
-        Configure ton profil, ajoute tes disponibilités, puis génère des binômes de travail selon ton cours,
-        ton niveau et tes créneaux.
-    </p>
-
-    <div class="top-links">
-        <a class="btn btn-light" href="#profil">Mon profil</a>
-        <a class="btn btn-light" href="#dispos">Mes disponibilités</a>
-        <a class="btn btn-light" href="#matching">Générer des suggestions</a>
-        <a class="btn btn-light" href="#suggestions">Suggestions</a>
-        <a class="btn btn-light" href="#sessions">Sessions</a>
-        <a class="btn btn-light" href="#google-calendar">Google Calendar</a>
-        <a class="btn btn-light" href="#google-maps">Google Maps</a>
-    </div>
-
-    <div th:if="${success}" class="success" th:text="${success}"></div>
-    <div th:if="${error}" class="error" th:text="${error}"></div>
-
-    <!-- GOOGLE CALENDAR -->
-    <div class="card" id="google-calendar">
-        <h2>Google Calendar</h2>
-
-        <div th:if="${googleCalendarEnabled != true}" class="empty">
-            Google Calendar est désactivé pour le moment.
-            Ajoute les variables OAuth Google dans <strong>application.yml</strong>,
-            puis passe <strong>GOOGLE_CALENDAR_ENABLED=true</strong>.
+<section class="hero" th:style="|background-image: url('@{/img/collaboration.jpg}')|">
+    <div class="hero-body">
+        <div class="eyebrow">Travail en binôme</div>
+        <h1>Trouver un partenaire de révision</h1>
+        <p>Renseignez vos préférences et vos créneaux libres : la plateforme vous propose des étudiants
+            du même cours, avec un niveau complémentaire et des disponibilités communes.</p>
+        <div class="hero-meta">
+            <div><strong th:text="${availabilities != null ? #lists.size(availabilities) : 0}">0</strong>créneaux déclarés</div>
+            <div><strong th:text="${suggestions != null ? #lists.size(suggestions) : 0}">0</strong>suggestions</div>
+            <div><strong th:text="${sessions != null ? #lists.size(sessions) : 0}">0</strong>sessions</div>
         </div>
-
-        <div th:if="${googleCalendarEnabled == true and googleCalendarConnected != true}">
-            <p>
-                Connecte ton compte Google Calendar pour créer automatiquement un événement
-                lorsqu'une session d'étude est acceptée.
-            </p>
-
-            <a class="btn btn-primary" th:href="@{/student/collaboration/google/connect}">
-                Connecter Google Calendar
-            </a>
-        </div>
-<div th:if="${googleCalendarEnabled == true and googleCalendarConnected == true}">
-    <p>
-        <span class="badge">Google Calendar connecté</span>
-    </p>
-
-    <form th:action="@{/student/collaboration/google/sync}" method="post" style="display:inline-block;">
-        <button class="btn btn-primary" type="submit">
-            Synchroniser Calendar
-        </button>
-    </form>
-
-    <form th:action="@{/student/collaboration/google/disconnect}" method="post" style="display:inline-block;">
-        <button class="btn btn-danger" type="submit">
-            Déconnecter Google Calendar
-        </button>
-    </form>
-</div>
     </div>
-    <div class="card" id="google-maps">
-    <h2>Google Maps / Places / Routes</h2>
+</section>
 
-    <div th:if="${googleMapsEnabled != true}" class="empty">
-        Google Maps est désactivé pour le moment.
-        Active Places API + Routes API, ajoute une clé API Maps,
-        puis passe <strong>isms.google.maps-enabled=true</strong>.
-    </div>
+<nav class="nav nav-pills gap-1 mb-4 small" aria-label="Sections de la page">
+    <a class="nav-link" href="#profil">Mon profil</a>
+    <a class="nav-link" href="#dispos">Disponibilités</a>
+    <a class="nav-link" href="#matching">Trouver un partenaire</a>
+    <a class="nav-link" href="#suggestions">Suggestions</a>
+    <a class="nav-link" href="#sessions">Sessions</a>
+    <a class="nav-link" href="#integrations">Agenda &amp; lieux</a>
+</nav>
 
-    <div th:if="${googleMapsEnabled == true}">
-        <p>
-            Google Maps est activé. Le système peut proposer un lieu d’étude
-            et estimer la distance / durée depuis le campus configuré.
-        </p>
+<div class="row g-4">
 
-        <form th:action="@{/student/collaboration/maps/sync}" method="post">
-            <button class="btn btn-primary" type="submit">
-                Synchroniser les lieux Maps
-            </button>
-        </form>
-    </div>
-</div>
-
-    <div class="grid">
-
-        <!-- PROFIL -->
-        <div class="card" id="profil">
-            <h2>Mon profil collaboration</h2>
-
-            <form th:action="@{/student/collaboration/profile}" method="post">
-
-                <div class="checkbox-line">
-                    <input type="checkbox"
-                           name="matchingEnabled"
-                           value="true"
-                           th:checked="${profile.matchingEnabled}">
-                    <label style="margin:0;">Activer le matching intelligent</label>
-                </div>
-
-                <div class="field">
-                    <label>Format préféré</label>
-                    <select name="preferredPlaceMode">
-                        <option th:each="mode : ${placeModes}"
-                                th:value="${mode}"
-                                th:selected="${mode == profile.preferredPlaceMode}"
-                                th:text="${mode}">
-                        </option>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label>Taille de groupe souhaitée</label>
-                    <input type="number"
-                           name="preferredGroupSize"
-                           min="2"
-                           max="5"
-                           th:value="${profile.preferredGroupSize}">
-                </div>
-
-                <div class="field">
-                    <label>Trajet maximum en minutes</label>
-                    <input type="number"
-                           name="maxTravelMinutes"
-                           min="0"
-                           max="180"
-                           th:value="${profile.maxTravelMinutes}">
-                </div>
-
-                <div class="field">
-                    <label>Maximum tutorats / semaine</label>
-                    <input type="number"
-                           name="maxWeeklyTutoring"
-                           min="0"
-                           max="10"
-                           th:value="${profile.maxWeeklyTutoring}">
-                </div>
-
-                <div class="field">
-                    <label>Objectif personnel</label>
-                    <textarea name="learningGoal"
-                              rows="3"
-                              th:text="${profile.learningGoal}"
-                              placeholder="Exemple : réviser les notions difficiles avec un étudiant compatible"></textarea>
-                </div>
-
-                <button class="btn btn-primary" type="submit">Enregistrer mon profil</button>
-            </form>
-        </div>
-
-        <!-- DISPONIBILITÉS -->
-        <div class="card" id="dispos">
-            <h2>Mes disponibilités</h2>
-
-            <form th:action="@{/student/collaboration/availability}" method="post">
-
-                <div class="field">
-                    <label>Jour</label>
-                    <select name="dayOfWeek" required>
-                        <option th:each="day : ${days}"
-                                th:value="${day}"
-                                th:text="${day}">
-                        </option>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label>Heure de début</label>
-                    <input type="time" name="startTime" required>
-                </div>
-
-                <div class="field">
-                    <label>Heure de fin</label>
-                    <input type="time" name="endTime" required>
-                </div>
-
-                <div class="field">
-                    <label>Mode</label>
-                    <select name="placeMode">
-                        <option th:each="mode : ${placeModes}"
-                                th:value="${mode}"
-                                th:text="${mode}">
-                        </option>
-                    </select>
-                </div>
-
-                <button class="btn btn-primary" type="submit">Ajouter une disponibilité</button>
-            </form>
-
-            <div th:if="${#lists.isEmpty(availabilities)}" class="empty">
-                <p>Aucune disponibilité ajoutée pour le moment.</p>
-            </div>
-
-            <table th:if="${!#lists.isEmpty(availabilities)}">
-                <thead>
-                <tr>
-                    <th>Jour</th>
-                    <th>Début</th>
-                    <th>Fin</th>
-                    <th>Mode</th>
-                    <th>Action</th>
-                </tr>
-                </thead>
-
-                <tbody>
-                <tr th:each="availability : ${availabilities}">
-                    <td th:text="${availability.dayOfWeek}">MONDAY</td>
-                    <td th:text="${availability.startTime}">18:00</td>
-                    <td th:text="${availability.endTime}">20:00</td>
-                    <td th:text="${availability.placeMode}">BOTH</td>
-                    <td>
-                        <form th:action="@{/student/collaboration/availability/{id}/delete(id=${availability.id})}"
-                              method="post">
-                            <button class="btn btn-danger" type="submit">Supprimer</button>
-                        </form>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-
-    </div>
-
-    <!-- GÉNÉRATION DE SUGGESTIONS -->
-    <div class="card" id="matching">
-        <h2>Générer des suggestions</h2>
-
-        <div th:if="${#lists.isEmpty(courses)}" class="empty">
-            Aucun cours actif trouvé pour ton compte. Il faut être inscrit à au moins un cours.
-        </div>
-
-        <form th:if="${!#lists.isEmpty(courses)}"
-              th:action="@{/student/collaboration/generate}"
-              method="post">
-
-            <div class="field">
-                <label>Choisir un cours</label>
-                <select name="courseId" required>
-                    <option value="">-- Sélectionner un cours --</option>
-                    <option th:each="course : ${courses}"
-                            th:value="${course.id}"
-                            th:text="${course.code + ' - ' + course.title}">
-                    </option>
-                </select>
-            </div>
-
-            <button class="btn btn-primary" type="submit">Trouver des partenaires</button>
-        </form>
-
-        <p class="empty">
-            Pour obtenir une suggestion, il faut au moins deux étudiants inscrits au même cours.
-        </p>
-    </div>
-
-    <!-- SUGGESTIONS -->
-    <div class="card" id="suggestions">
-        <h2>Suggestions reçues / envoyées</h2>
-
-        <div th:if="${#lists.isEmpty(suggestions)}" class="empty">
-            Aucune suggestion pour l’instant. Ajoute tes disponibilités puis génère un matching.
-        </div>
-
-        <table th:if="${!#lists.isEmpty(suggestions)}">
-            <thead>
-            <tr>
-                <th>Cours</th>
-                <th>Demandeur</th>
-                <th>Étudiant proposé</th>
-                <th>Score</th>
-                <th>Format</th>
-                <th>Créneau</th>
-                <th>Statut</th>
-                <th>Actions</th>
-            </tr>
-            </thead>
-
-            <tbody>
-            <tr th:each="suggestion : ${suggestions}">
-                <td th:text="${suggestion.course != null ? suggestion.course.code + ' - ' + suggestion.course.title : 'Cours inconnu'}">
-                    Cours
-                </td>
-
-                <td th:text="${suggestion.requester != null ? suggestion.requester.firstName + ' ' + suggestion.requester.lastName : 'Étudiant inconnu'}">
-                    Demandeur
-                </td>
-
-                <td th:text="${suggestion.suggestedStudent != null ? suggestion.suggestedStudent.firstName + ' ' + suggestion.suggestedStudent.lastName : 'Étudiant inconnu'}">
-                    Partenaire
-                </td>
-
-                <td>
-                    <span class="badge"
-                          th:text="${#numbers.formatDecimal(suggestion.matchScore, 1, 1)} + '%'">
-                        90%
-                    </span>
-                </td>
-
-                <td th:text="${suggestion.mode != null ? suggestion.mode.label : 'Format inconnu'}">
-                    Mode
-                </td>
-
-                <td th:text="${suggestion.commonSlotLabel != null ? suggestion.commonSlotLabel : 'Créneau non défini'}">
-                    Créneau
-                </td>
-
-                <td th:text="${suggestion.status}">PENDING</td>
-
-                <td>
-                    <div class="actions"
-                         th:if="${suggestion.status.name() == 'PENDING' and suggestion.suggestedStudent.id == currentUserId}">
-                        <form th:action="@{/student/collaboration/suggestions/{id}/accept(id=${suggestion.id})}"
-                              method="post">
-                            <button class="btn btn-success" type="submit">Accepter</button>
-                        </form>
-
-                        <form th:action="@{/student/collaboration/suggestions/{id}/reject(id=${suggestion.id})}"
-                              method="post">
-                            <button class="btn btn-danger" type="submit">Refuser</button>
-                        </form>
+    <!-- ===================== PROFIL ===================== -->
+    <div class="col-lg-5" id="profil">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Mon profil de collaboration</h5></div>
+            <div class="card-body">
+                <form th:action="@{/student/collaboration/profile}" method="post">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="matchingEnabled"
+                               name="matchingEnabled" value="true" th:checked="${profile.matchingEnabled}">
+                        <label class="form-check-label" for="matchingEnabled">Apparaître dans les suggestions des autres étudiants</label>
                     </div>
 
-                    <span th:if="${suggestion.status.name() == 'PENDING' and suggestion.requester.id == currentUserId}">
-                        En attente de réponse
-                    </span>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label" for="preferredPlaceMode">Format préféré</label>
+                            <select class="form-select" id="preferredPlaceMode" name="preferredPlaceMode">
+                                <option th:each="mode : ${placeModes}" th:value="${mode}"
+                                        th:selected="${mode == profile.preferredPlaceMode}"
+                                        th:text="${@labels.of(mode)}">Indifférent</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="preferredGroupSize">Taille de groupe</label>
+                            <input class="form-control" type="number" id="preferredGroupSize" name="preferredGroupSize"
+                                   min="2" max="5" th:value="${profile.preferredGroupSize}">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="maxTravelMinutes">Trajet maximum (min)</label>
+                            <input class="form-control" type="number" id="maxTravelMinutes" name="maxTravelMinutes"
+                                   min="0" max="180" th:value="${profile.maxTravelMinutes}">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="maxWeeklyTutoring">Tutorats par semaine</label>
+                            <input class="form-control" type="number" id="maxWeeklyTutoring" name="maxWeeklyTutoring"
+                                   min="0" max="10" th:value="${profile.maxWeeklyTutoring}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="learningGoal">Objectif personnel</label>
+                            <textarea class="form-control" id="learningGoal" name="learningGoal" rows="3"
+                                      th:text="${profile.learningGoal}"
+                                      placeholder="Par exemple : revoir les jointures SQL avant le partiel"></textarea>
+                        </div>
+                    </div>
 
-                    <span th:if="${suggestion.status.name() != 'PENDING'}"
-                          th:text="${suggestion.status}">
-                    </span>
-
-                    <br>
-
-                    <small class="reason" th:text="${suggestion.reason}"></small>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <!-- SESSIONS -->
-    <div class="card" id="sessions">
-        <h2>Sessions créées</h2>
-
-        <div th:if="${sessions == null or #lists.isEmpty(sessions)}" class="empty">
-            Aucune session planifiée.
-        </div>
-
-        <div th:if="${sessions != null and !#lists.isEmpty(sessions)}" class="session-grid">
-
-            <div th:each="studySession : ${sessions}" class="session-card">
-
-                <div class="session-header">
-                    <h3>
-                        <span th:text="${studySession.course != null ? studySession.course.title : 'Cours inconnu'}">
-                            Cours
-                        </span>
-                    </h3>
-
-                    <span class="badge"
-                          th:text="${studySession.status != null ? studySession.status : 'PLANNED'}">
-                        PLANNED
-                    </span>
-                </div>
-
-                <p>
-                    <strong>Avec :</strong>
-                    <span th:text="${studySession.studentA != null ? studySession.studentA.firstName + ' ' + studySession.studentA.lastName : 'Étudiant A'}">
-                        Étudiant A
-                    </span>
-                    &
-                    <span th:text="${studySession.studentB != null ? studySession.studentB.firstName + ' ' + studySession.studentB.lastName : 'Étudiant B'}">
-                        Étudiant B
-                    </span>
-                </p>
-
-                <p>
-                    <strong>Date :</strong>
-                    <span th:text="${studySession.scheduledFor != null ? studySession.scheduledFor : 'Date non définie'}">
-                        Date
-                    </span>
-                </p>
-
-                <p>
-                    <strong>Durée :</strong>
-                    <span th:text="${studySession.durationMinutes + ' min'}">60 min</span>
-                </p>
-
-                <p>
-                    <strong>Format :</strong>
-                    <span th:text="${studySession.mode != null ? studySession.mode.label : 'Format inconnu'}">
-                        Format
-                    </span>
-                </p>
-
-                <p>
-                    <strong>Lieu :</strong>
-                    <span th:text="${studySession.location != null ? studySession.location : 'Lieu non défini'}">
-                        Lieu
-                    </span>
-                </p>
-                <p th:if="${googleMapsEnabled == true}">
-    <strong>Google Maps :</strong>
-    <span class="badge"
-          th:text="${mapsStatuses != null and mapsStatuses.containsKey(studySession.id) ? mapsStatuses.get(studySession.id) : 'NON_SYNCHRONISÉ'}">
-        NON_SYNCHRONISÉ
-    </span>
-</p>
-
-<p th:if="${mapsPlaces != null and mapsPlaces.containsKey(studySession.id)}">
-    <strong>Lieu proposé :</strong>
-    <span th:text="${mapsPlaces.get(studySession.id)}">Lieu</span>
-</p>
-
-<p th:if="${mapsAddresses != null and mapsAddresses.containsKey(studySession.id)}">
-    <strong>Adresse :</strong>
-    <span th:text="${mapsAddresses.get(studySession.id)}">Adresse</span>
-</p>
-
-<p th:if="${mapsDurations != null and mapsDurations.containsKey(studySession.id)}">
-    <strong>Trajet depuis le campus :</strong>
-    <span th:text="${mapsDurations.get(studySession.id) + ' min'}">0 min</span>
-</p>
-
-<p th:if="${mapsDistances != null and mapsDistances.containsKey(studySession.id)}">
-    <strong>Distance :</strong>
-    <span th:text="${mapsDistances.get(studySession.id) + ' m'}">0 m</span>
-</p>
-
-<p th:if="${mapsErrors != null and mapsErrors.containsKey(studySession.id)}"
-   class="error"
-   th:text="${mapsErrors.get(studySession.id)}">
-    Erreur Google Maps
-</p>
-                <p th:if="${googleCalendarEnabled == true}">
-    <strong>Google Calendar :</strong>
-
-    <span class="badge"
-          th:text="${calendarStatuses != null and calendarStatuses.containsKey(studySession.id) ? calendarStatuses.get(studySession.id) : 'NON_SYNCHRONISÉ'}">
-        NON_SYNCHRONISÉ
-    </span>
-</p>
-
-<p th:if="${calendarLinks != null and calendarLinks.containsKey(studySession.id)}">
-    <a class="btn btn-light"
-       th:href="${calendarLinks.get(studySession.id)}"
-       target="_blank">
-        Voir l'événement Google Calendar
-    </a>
-</p>
-
-<p th:if="${calendarErrors != null and calendarErrors.containsKey(studySession.id)}"
-   class="error"
-   th:text="${calendarErrors.get(studySession.id)}">
-    Erreur Google Calendar
-</p>
-
-                <p>
-                    <strong>Objectif :</strong>
-                    <span th:text="${studySession.learningObjective != null ? studySession.learningObjective : 'Objectif non défini'}">
-                        Objectif
-                    </span>
-                </p>
-
-                <div class="actions"
-                     th:if="${studySession.status != null and studySession.status.name() == 'PLANNED'}">
-
-                    <form th:action="@{/student/collaboration/sessions/{id}/done(id=${studySession.id})}"
-                          method="post">
-                        <button class="btn btn-success" type="submit">
-                            Marquer comme terminée
-                        </button>
-                    </form>
-
-                    <form th:action="@{/student/collaboration/sessions/{id}/cancel(id=${studySession.id})}"
-                          method="post">
-                        <button class="btn btn-danger" type="submit">
-                            Annuler
-                        </button>
-                    </form>
-                </div>
-
-                <div th:if="${studySession.status != null and studySession.status.name() == 'DONE'}">
-                    <span class="badge">Session terminée</span>
-                </div>
-
-                <div th:if="${studySession.status != null and studySession.status.name() == 'CANCELLED'}">
-                    <span class="badge">Session annulée</span>
-                </div>
-
+                    <button class="btn btn-primary mt-3" type="submit">Enregistrer</button>
+                </form>
             </div>
         </div>
     </div>
 
-    <a class="btn btn-light" th:href="@{/dashboard}">
-        Retour au dashboard
-    </a>
+    <!-- ===================== DISPONIBILITÉS ===================== -->
+    <div class="col-lg-7" id="dispos">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Mes disponibilités</h5></div>
+            <div class="card-body">
+                <form th:action="@{/student/collaboration/availability}" method="post" class="row g-2 align-items-end">
+                    <div class="col-sm-3">
+                        <label class="form-label" for="dayOfWeek">Jour</label>
+                        <select class="form-select" id="dayOfWeek" name="dayOfWeek" required>
+                            <option th:each="day : ${days}" th:value="${day}" th:text="${@labels.day(day)}">Lundi</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-sm-2">
+                        <label class="form-label" for="startTime">De</label>
+                        <input class="form-control" type="time" id="startTime" name="startTime" required>
+                    </div>
+                    <div class="col-6 col-sm-2">
+                        <label class="form-label" for="endTime">À</label>
+                        <input class="form-control" type="time" id="endTime" name="endTime" required>
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label" for="placeMode">Format</label>
+                        <select class="form-select" id="placeMode" name="placeMode">
+                            <option th:each="mode : ${placeModes}" th:value="${mode}" th:text="${@labels.of(mode)}">Indifférent</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-outline-primary w-100" type="submit">Ajouter</button>
+                    </div>
+                </form>
 
+                <p th:if="${#lists.isEmpty(availabilities)}" class="text-muted mt-4 mb-0">
+                    Aucun créneau pour l'instant. Ajoutez au moins un créneau pour recevoir des suggestions.
+                </p>
+
+                <div class="table-responsive mt-4" th:if="${!#lists.isEmpty(availabilities)}">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr><th>Jour</th><th>Horaire</th><th>Format</th><th class="text-end"></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="availability : ${availabilities}">
+                            <td th:text="${@labels.day(availability.dayOfWeek)}">Lundi</td>
+                            <td th:text="${availability.startTime} + ' – ' + ${availability.endTime}">18:00 – 20:00</td>
+                            <td th:text="${@labels.of(availability.placeMode)}">Indifférent</td>
+                            <td class="text-end">
+                                <form th:action="@{/student/collaboration/availability/{id}/delete(id=${availability.id})}"
+                                      method="post" class="d-inline">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" title="Supprimer ce créneau"
+                                            data-confirm="Supprimer ce créneau ?">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== MATCHING ===================== -->
+    <div class="col-12" id="matching">
+        <div class="card">
+            <div class="card-body d-lg-flex align-items-end gap-4">
+                <div class="flex-grow-1 mb-3 mb-lg-0">
+                    <h5 class="mb-1">Trouver un partenaire</h5>
+                    <p class="text-muted small mb-0">Il faut au moins deux étudiants inscrits au même cours, avec des créneaux qui se recoupent.</p>
+                </div>
+                <p th:if="${#lists.isEmpty(courses)}" class="text-muted mb-0">
+                    Vous n'êtes inscrit·e à aucun cours actif pour le moment.
+                </p>
+                <form th:if="${!#lists.isEmpty(courses)}" th:action="@{/student/collaboration/generate}"
+                      method="post" class="d-flex gap-2 flex-wrap">
+                    <label class="visually-hidden" for="courseId">Cours</label>
+                    <select class="form-select" id="courseId" name="courseId" required style="min-width: 260px;">
+                        <option value="">Choisir un cours…</option>
+                        <option th:each="course : ${courses}" th:value="${course.id}"
+                                th:text="${course.code + ' — ' + course.title}">Cours</option>
+                    </select>
+                    <button class="btn btn-primary" type="submit">Chercher</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== SUGGESTIONS ===================== -->
+    <div class="col-12" id="suggestions">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Suggestions</h5></div>
+            <div class="card-body p-0">
+                <div th:if="${#lists.isEmpty(suggestions)}" class="empty-state">
+                    <i class="bi bi-people fs-2 d-block mb-2"></i>
+                    <h5>Pas encore de suggestion</h5>
+                    <p class="mb-0">Ajoutez vos disponibilités, puis lancez une recherche sur l'un de vos cours.</p>
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(suggestions)}">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Cours</th><th>Binôme</th><th>Compatibilité</th><th>Format</th>
+                            <th>Créneau commun</th><th>Statut</th><th class="text-end">Réponse</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="suggestion : ${suggestions}"
+                            th:with="iAmRequester=${suggestion.requester != null and suggestion.requester.id == currentUserId},
+                                     partner=${iAmRequester ? suggestion.suggestedStudent : suggestion.requester}">
+                            <td>
+                                <span class="badge bg-secondary" th:text="${suggestion.course?.code}">CODE</span>
+                                <div class="small text-muted" th:text="${suggestion.course?.title}">Cours</div>
+                            </td>
+                            <td>
+                                <strong th:text="${partner != null ? partner.firstName + ' ' + partner.lastName : 'Étudiant inconnu'}">Nom</strong>
+                                <div class="small text-muted" th:text="${iAmRequester} ? 'proposé·e pour vous' : 'vous a été proposé·e'">—</div>
+                            </td>
+                            <td>
+                                <span class="score-ring" th:style="'--score:' + ${#numbers.formatDecimal(suggestion.matchScore, 1, 0)}">
+                                    <span th:text="${#numbers.formatDecimal(suggestion.matchScore, 1, 0)} + '%'">80%</span>
+                                </span>
+                            </td>
+                            <td th:text="${suggestion.mode != null ? suggestion.mode.label : '—'}">Révision</td>
+                            <td th:text="${suggestion.commonSlotLabel ?: 'À convenir'}">Créneau</td>
+                            <td>
+                                <span class="badge" th:classappend="'bg-' + ${@labels.tone(suggestion.status)}"
+                                      th:text="${@labels.of(suggestion.status)}">En attente</span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1"
+                                     th:if="${suggestion.status.name() == 'PENDING' and suggestion.suggestedStudent != null and suggestion.suggestedStudent.id == currentUserId}">
+                                    <form th:action="@{/student/collaboration/suggestions/{id}/accept(id=${suggestion.id})}" method="post">
+                                        <button class="btn btn-sm btn-success" type="submit">Accepter</button>
+                                    </form>
+                                    <form th:action="@{/student/collaboration/suggestions/{id}/reject(id=${suggestion.id})}" method="post">
+                                        <button class="btn btn-sm btn-outline-secondary" type="submit">Décliner</button>
+                                    </form>
+                                </div>
+                                <small class="text-muted" th:if="${suggestion.status.name() == 'PENDING' and iAmRequester}">En attente de réponse</small>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== SESSIONS ===================== -->
+    <div class="col-12" id="sessions">
+        <h4 class="section-title mt-2">Sessions de travail</h4>
+
+        <div th:if="${sessions == null or #lists.isEmpty(sessions)}" class="card">
+            <div class="empty-state">
+                <img th:src="@{/img/study-table.jpg}" alt="" onerror="this.remove()">
+                <h5>Aucune session planifiée</h5>
+                <p class="mb-0">Une session est créée dès qu'une suggestion est acceptée par les deux étudiants.</p>
+            </div>
+        </div>
+
+        <div class="row g-3" th:if="${sessions != null and !#lists.isEmpty(sessions)}">
+            <div class="col-md-6 col-xl-4" th:each="studySession : ${sessions}">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <h6 class="mb-0" th:text="${studySession.course != null ? studySession.course.title : 'Cours'}">Cours</h6>
+                            <span class="badge" th:classappend="'bg-' + ${@labels.tone(studySession.status)}"
+                                  th:text="${@labels.of(studySession.status)}">Planifiée</span>
+                        </div>
+                        <ul class="meta-list">
+                            <li><span class="text-muted">Avec</span>
+                                <span th:with="other=${studySession.studentA != null and studySession.studentA.id == currentUserId ? studySession.studentB : studySession.studentA}"
+                                      th:text="${other != null ? other.firstName + ' ' + other.lastName : '—'}">Nom</span></li>
+                            <li><span class="text-muted">Date</span>
+                                <span th:text="${studySession.scheduledFor != null ? #temporals.format(studySession.scheduledFor, 'EEE d MMM à HH:mm', new java.util.Locale('fr', 'FR')) : 'À définir'}">Date</span></li>
+                            <li><span class="text-muted">Durée</span><span th:text="${studySession.durationMinutes} + ' min'">60 min</span></li>
+                            <li><span class="text-muted">Format</span><span th:text="${studySession.mode != null ? studySession.mode.label : '—'}">Format</span></li>
+                            <li><span class="text-muted">Lieu</span>
+                                <span class="text-end" th:text="${mapsPlaces != null and mapsPlaces.containsKey(studySession.id) ? mapsPlaces.get(studySession.id) : (studySession.location ?: 'À définir')}">Lieu</span></li>
+                            <li th:if="${mapsAddresses != null and mapsAddresses.containsKey(studySession.id)}">
+                                <span class="text-muted">Adresse</span><span class="text-end" th:text="${mapsAddresses.get(studySession.id)}">Adresse</span></li>
+                            <li th:if="${mapsDurations != null and mapsDurations.containsKey(studySession.id)}">
+                                <span class="text-muted">Trajet depuis le campus</span>
+                                <span th:text="${mapsDurations.get(studySession.id)} + ' min'">0 min</span></li>
+                        </ul>
+
+                        <p class="small mt-3 mb-0" th:if="${studySession.learningObjective != null}">
+                            <span class="text-muted">Objectif :</span>
+                            <span th:text="${studySession.learningObjective}">Objectif</span>
+                        </p>
+
+                        <p class="small text-danger mt-2 mb-0"
+                           th:if="${mapsErrors != null and mapsErrors.containsKey(studySession.id)}"
+                           th:text="${mapsErrors.get(studySession.id)}">Erreur</p>
+                        <p class="small text-danger mt-2 mb-0"
+                           th:if="${calendarErrors != null and calendarErrors.containsKey(studySession.id)}"
+                           th:text="${calendarErrors.get(studySession.id)}">Erreur</p>
+
+                        <a class="btn btn-sm btn-link px-0 mt-2" target="_blank" rel="noopener"
+                           th:if="${calendarLinks != null and calendarLinks.containsKey(studySession.id)}"
+                           th:href="${calendarLinks.get(studySession.id)}">
+                            <i class="bi bi-calendar-event me-1"></i>Ouvrir dans Google Agenda
+                        </a>
+                    </div>
+                    <div class="card-footer bg-transparent d-flex gap-2"
+                         th:if="${studySession.status != null and studySession.status.name() == 'PLANNED'}">
+                        <form th:action="@{/student/collaboration/sessions/{id}/done(id=${studySession.id})}" method="post">
+                            <button class="btn btn-sm btn-success" type="submit">Marquer comme faite</button>
+                        </form>
+                        <form th:action="@{/student/collaboration/sessions/{id}/cancel(id=${studySession.id})}" method="post">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit"
+                                    data-confirm="Annuler cette session ?">Annuler</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== INTÉGRATIONS ===================== -->
+    <div class="col-lg-6" id="integrations">
+        <div class="card h-100">
+            <div class="card-body">
+                <h6><i class="bi bi-calendar3 me-2 text-primary"></i>Google Agenda</h6>
+                <p class="text-muted small" th:if="${googleCalendarEnabled != true}">
+                    La synchronisation avec Google Agenda n'est pas activée sur cette plateforme.
+                </p>
+                <th:block th:if="${googleCalendarEnabled == true and googleCalendarConnected != true}">
+                    <p class="text-muted small">Connectez votre compte pour ajouter automatiquement les sessions acceptées à votre agenda.</p>
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/student/collaboration/google/connect}">Connecter Google Agenda</a>
+                </th:block>
+                <th:block th:if="${googleCalendarEnabled == true and googleCalendarConnected == true}">
+                    <p class="small mb-2"><span class="badge bg-success">Connecté</span></p>
+                    <div class="d-flex gap-2">
+                        <form th:action="@{/student/collaboration/google/sync}" method="post">
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Synchroniser</button>
+                        </form>
+                        <form th:action="@{/student/collaboration/google/disconnect}" method="post">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit">Déconnecter</button>
+                        </form>
+                    </div>
+                </th:block>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h6><i class="bi bi-geo-alt me-2 text-primary"></i>Lieux de travail</h6>
+                <p class="text-muted small" th:if="${googleMapsEnabled != true}">
+                    La suggestion de lieux (Google Maps) n'est pas activée sur cette plateforme.
+                </p>
+                <th:block th:if="${googleMapsEnabled == true}">
+                    <p class="text-muted small">Proposer un lieu proche du campus pour vos sessions sur place, avec le temps de trajet estimé.</p>
+                    <form th:action="@{/student/collaboration/maps/sync}" method="post">
+                        <button class="btn btn-sm btn-outline-primary" type="submit">Mettre à jour les lieux</button>
+                    </form>
+                </th:block>
+            </div>
+        </div>
+    </div>
 </div>
+
 </body>
 </html>

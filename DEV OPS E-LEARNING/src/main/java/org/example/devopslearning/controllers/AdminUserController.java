@@ -20,7 +20,7 @@ import java.util.List;
 public class AdminUserController {
 
     private final UserService userService;
-    private final UserExportService userExportService;  // ✅ AJOUTÉ
+    private final UserExportService userExportService;
 
     @GetMapping
     public String userManagement(
@@ -127,7 +127,7 @@ public class AdminUserController {
 
             redirectAttributes.addFlashAttribute("success", "Utilisateur modifié avec succès");
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Erreur lors de la modification");
+            redirectAttributes.addFlashAttribute("error", "Erreur lors de la modification : " + e.getMessage());
         }
 
         return "redirect:/admin/users";
@@ -147,19 +147,7 @@ public class AdminUserController {
         return "redirect:/admin/users";
     }
 
-    /**
-     * ✅ ACTIVER/DÉSACTIVER un utilisateur
-     */
-    @PostMapping("/{userId}/toggle-status")
-    public String toggleUserStatus(@PathVariable Long userId, RedirectAttributes redirectAttributes) {
-        try {
-            // TODO: Implémenter l'activation/désactivation
-            redirectAttributes.addFlashAttribute("info", "Fonctionnalité à implémenter");
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Erreur");
-        }
-        return "redirect:/admin/users";
-    }
+
 
     /**
      * ✅ EXPORTER les utilisateurs en EXCEL (.xlsx)

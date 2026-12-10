@@ -46,7 +46,7 @@ public class TeacherGradeController {
         model.addAttribute("coursesByClass", byClass);
         model.addAttribute("currentPath", "/teacher/grades");
 
-        return "grades2/teacher-grades-list";
+        return "grades/teacher-grades-list";
     }
 
     // ========================================
@@ -103,7 +103,7 @@ public class TeacherGradeController {
             model.addAttribute("activeTab", tab);
             model.addAttribute("currentPath", "/teacher/grades");
 
-            return "grades2/teacher-course-grades";
+            return "grades/teacher-course-grades";
 
         } catch (Exception e) {
             ra.addFlashAttribute("error", "Erreur: " + e.getMessage());

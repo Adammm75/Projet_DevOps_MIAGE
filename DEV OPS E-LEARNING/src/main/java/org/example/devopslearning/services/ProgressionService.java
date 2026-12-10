@@ -139,15 +139,15 @@ public class ProgressionService {
     }
 
     private String buildMotivationMessage(String title, int percent, boolean completed, BigDecimal grade) {
-        if (completed) return "✅ Tu as terminé " + title + " — bravo pour ton investissement !";
+        if (completed) return "Tu as terminé " + title + " — bravo pour ton investissement !";
         if (grade != null && grade.doubleValue() >= 16)
-            return "🏆 Excellent ! Tu as " + grade + "/20 sur " + title + " — continue ainsi !";
+            return "Excellent ! Tu as " + grade + "/20 sur " + title + " — continue ainsi !";
         if (grade != null && grade.doubleValue() < 10)
-            return "💡 Tu as " + grade + "/20 sur " + title + " — il reste de la marge, accroche-toi !";
-        if (percent >= 80) return "🚀 Tu es à " + percent + "% sur " + title + " — la ligne d'arrivée est proche !";
-        if (percent >= 50) return "💪 Tu as complété " + percent + "% de " + title + " — continue comme ça !";
-        if (percent >= 20) return "📖 Tu avances sur " + title + " (" + percent + "%) — chaque étape compte !";
-        return "🌱 Lance-toi sur " + title + " — le premier pas est le plus important !";
+            return "Tu as " + grade + "/20 sur " + title + " — il reste de la marge, accroche-toi !";
+        if (percent >= 80) return "Tu es à " + percent + "% sur " + title + " — la ligne d'arrivée est proche !";
+        if (percent >= 50) return "Tu as complété " + percent + "% de " + title + " — continue comme ça !";
+        if (percent >= 20) return "Tu avances sur " + title + " (" + percent + "%) — chaque étape compte !";
+        return "Lance-toi sur " + title + " — le premier pas est le plus important !";
     }
 
     // ========================================

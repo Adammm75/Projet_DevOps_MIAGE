@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * 👤 CONTRÔLEUR PROFIL ÉTUDIANT - COMPLET
+ * Profil étudiant : informations personnelles et mot de passe.
  */
 @Controller
 @RequestMapping("/student/profile")
@@ -37,7 +37,13 @@ public class StudentProfileController {
         User student = userService.findByEmail(auth.getName());
 
         model.addAttribute("user", student);
-        model.addAttribute("profileForm", new ProfileUpdateRequest());
+
+        // Pré-remplir le formulaire avec les informations actuelles
+        ProfileUpdateRequest profileForm = new ProfileUpdateRequest();
+        profileForm.setFirstName(student.getFirstName());
+        profileForm.setLastName(student.getLastName());
+        profileForm.setPhone(student.getPhone());
+        model.addAttribute("profileForm", profileForm);
         model.addAttribute("passwordForm", new PasswordChangeRequest());
 
         return "profile/student-profile";
@@ -67,9 +73,9 @@ public class StudentProfileController {
             student.setFirstName(form.getFirstName());
             student.setLastName(form.getLastName());
 
-            if (form.getPhone() != null && !form.getPhone().isEmpty()) {
-                student.setPhone(form.getPhone());
-            }
+            // Un champ vide efface le numéro (il était auparavant impossible de le supprimer)
+            String phone = form.getPhone() != null ? form.getPhone().trim() : "";
+            student.setPhone(phone.isEmpty() ? null : phone);
 
             userService.updateUser(student);
 
@@ -121,8 +127,7 @@ public class StudentProfileController {
             }
 
             // Mettre à jour le mot de passe
-            student.setPassword(passwordEncoder.encode(form.getNewPassword()));
-            userService.updateUser(student);
+            userService.changePassword(student.getId(), form.getNewPassword());
 
             ra.addFlashAttribute("successPassword", "Mot de passe modifié avec succès !");
             return "redirect:/student/profile";
@@ -133,51 +138,4 @@ public class StudentProfileController {
         }
     }
 
-    // ========================================
-    // PRÉFÉRENCES DE NOTIFICATION (optionnel)
-    // ========================================
-
-    /**
-     * Mettre à jour les préférences de notification
-     */
-    @PostMapping("/notifications/preferences")
-    public String updateNotificationPreferences(@RequestParam(required = false) Boolean emailNotifications,
-                                                @RequestParam(required = false) Boolean assignmentReminders,
-                                                @RequestParam(required = false) Boolean gradeNotifications,
-                                                Authentication auth,
-                                                RedirectAttributes ra) {
-        try {
-            User student = userService.findByEmail(auth.getName());
-
-            // TODO: Implémenter table user_preferences
-            // userPreferencesService.updatePreferences(student.getId(), ...);
-
-            ra.addFlashAttribute("success", "Préférences mises à jour !");
-            return "redirect:/student/profile";
-
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Erreur : " + e.getMessage());
-            return "redirect:/student/profile";
-        }
-    }
-
-    // ========================================
-    // HISTORIQUE DE CONNEXION (sécurité - optionnel)
-    // ========================================
-
-    /**
-     * Voir l'historique des connexions
-     */
-    @GetMapping("/login-history")
-    public String viewLoginHistory(Authentication auth, Model model) {
-        User student = userService.findByEmail(auth.getName());
-
-        // TODO: Implémenter table login_history
-        // List<LoginHistory> history = loginHistoryService.getHistory(student.getId());
-
-        model.addAttribute("user", student);
-        // model.addAttribute("loginHistory", history);
-
-        return "profile/login-history";
-    }
 }

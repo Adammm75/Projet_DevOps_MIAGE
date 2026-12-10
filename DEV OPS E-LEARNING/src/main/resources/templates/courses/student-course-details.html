@@ -39,7 +39,7 @@
     </div>
 </div>
 
-<!-- ✅ MARQUEUR COURS TERMINÉ (NOUVEAU) -->
+<!-- MARQUEUR COURS TERMINÉ (NOUVEAU) -->
 <!-- Message flash bravo -->
 <div th:if="${completionSuccess}" class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
     <i class="bi bi-trophy-fill me-2 text-warning"></i>
@@ -64,7 +64,7 @@
             </div>
             <div>
                 <div class="fw-semibold"
-                     th:text="${isCourseCompleted} ? 'Cours terminé ✓' : 'En cours d\'apprentissage'">Statut</div>
+                     th:text="${isCourseCompleted} ? 'Cours terminé' : 'En cours d\'apprentissage'">Statut</div>
                 <small class="text-muted"
                        th:text="${isCourseCompleted} ? 'Tu as déclaré avoir terminé ce cours.' : 'Marque ce cours comme terminé quand tu te sens prêt(e).'">
                 </small>
@@ -83,7 +83,7 @@
 </div>
 
 
-<!-- ✅ PROGRESSION DES RESSOURCES -->
+<!-- PROGRESSION DES RESSOURCES -->
 <div class="card mb-4 border-0 shadow-sm"
      th:if="${resourceCount != null && resourceCount > 0}">
     <div class="card-body py-3">
@@ -159,7 +159,7 @@
         </button>
     </li>
 
-    <!-- ✅ NOUVEAU TAB : Résumé -->
+    <!-- NOUVEAU TAB : Résumé -->
     <li class="nav-item">
         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#resume">
             <i class="bi bi-file-text me-2"></i>Résumé
@@ -209,7 +209,7 @@
                             <!-- Icône + infos -->
                             <div class="d-flex align-items-center gap-3">
 
-                                <!-- ✅ Indicateur consulté/non consulté -->
+                                <!-- Indicateur consulté/non consulté -->
                                 <div class="position-relative">
                                     <i class="bi fs-2" th:classappend="${r.type == 'PDF'} ? 'bi-file-pdf text-danger' : (${r.type == 'WORD'} ? 'bi-file-word text-primary' : (${r.type == 'PPT'} ? 'bi-file-ppt text-warning' : (${r.type == 'AUDIO'} ? 'bi-file-music text-success' : 'bi-file-earmark text-secondary')))"></i>
                                     <!-- Badge vert si consulté -->
@@ -224,7 +224,7 @@
                                     <h6 class="mb-0 fw-semibold" th:text="${r.title}">Titre</h6>
                                     <small class="text-muted" th:text="${r.description}">Description</small>
                                     <div class="mt-1">
-                                        <!-- ✅ Label consulté / non consulté -->
+                                        <!-- Label consulté / non consulté -->
                                         <span th:if="${consultedResourceIds != null && consultedResourceIds.contains(r.id)}"
                                               class="badge bg-success bg-opacity-10 text-success">
                                             <i class="bi bi-check-circle me-1"></i>Consultée
@@ -258,7 +258,7 @@
         </div>
     </div>
 
-    <!-- ============ ✅ RÉSUMÉ (NOUVEAU) ============ -->
+    <!-- ============ RÉSUMÉ (NOUVEAU) ============ -->
     <div class="tab-pane fade" id="resume">
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
@@ -466,7 +466,7 @@
 </script>
 
 <!-- ================== EXPORT PDF ================== -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script th:src="@{/vendor/jspdf/jspdf.umd.min.js}"></script>
 <script>
     function downloadSummaryPDF() {
         const { jsPDF } = window.jspdf;

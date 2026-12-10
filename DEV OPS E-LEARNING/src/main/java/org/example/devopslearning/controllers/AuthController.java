@@ -44,8 +44,8 @@ public class AuthController {
                              RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
-            redirectAttributes.addFlashAttribute("error", "Veuillez remplir tous les champs correctement");
-            redirectAttributes.addFlashAttribute("registerForm", form);
+            redirectAttributes.addFlashAttribute("error", describeErrors(bindingResult));
+            redirectAttributes.addFlashAttribute("registerForm", withoutPassword(form));
             return "redirect:/register";
         }
 
@@ -57,8 +57,24 @@ public class AuthController {
 
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
-            redirectAttributes.addFlashAttribute("registerForm", form);
+            redirectAttributes.addFlashAttribute("registerForm", withoutPassword(form));
             return "redirect:/register";
         }
+    }
+
+    /** Le mot de passe n'est jamais renvoyé au formulaire (ni stocké en session flash). */
+    private static RegisterRequest withoutPassword(RegisterRequest form) {
+        form.setPassword(null);
+        return form;
+    }
+
+    private static String describeErrors(BindingResult bindingResult) {
+        if (bindingResult.hasFieldErrors("email")) {
+            return "L'adresse email n'est pas valide.";
+        }
+        if (bindingResult.hasFieldErrors("password")) {
+            return "Le mot de passe doit contenir entre 6 et 100 caractères.";
+        }
+        return "Merci de renseigner votre prénom et votre nom.";
     }
 }

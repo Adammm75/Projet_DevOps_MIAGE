@@ -6,8 +6,6 @@
     <div class="col"><h2><i class="bi bi-person-circle me-2"></i>Mon Profil</h2></div>
 </div>
 
-<div th:if="${success}" class="alert alert-success"><i class="bi bi-check-circle me-2"></i><span th:text="${success}"></span></div>
-<div th:if="${error}" class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span></div>
 <div th:if="${successPassword}" class="alert alert-success"><i class="bi bi-check-circle me-2"></i><span th:text="${successPassword}"></span></div>
 <div th:if="${errorPassword}" class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i><span th:text="${errorPassword}"></span></div>
 
@@ -21,11 +19,11 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Prénom</label>
-                            <input type="text" class="form-control" th:field="*{firstName}" th:value="${user.firstName}" required>
+                            <input type="text" class="form-control" th:field="*{firstName}" required>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Nom</label>
-                            <input type="text" class="form-control" th:field="*{lastName}" th:value="${user.lastName}" required>
+                            <input type="text" class="form-control" th:field="*{lastName}" required>
                         </div>
                     </div>
                     <div class="mb-3">
@@ -34,7 +32,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Téléphone</label>
-                        <input type="tel" class="form-control" th:field="*{phone}" th:value="${user.phone}">
+                        <input type="tel" class="form-control" th:field="*{phone}">
                     </div>
                     <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Enregistrer</button>
                 </form>

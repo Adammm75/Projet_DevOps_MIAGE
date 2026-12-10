@@ -3,8 +3,7 @@
 <body>
 
 <!-- FullCalendar 6 CDN -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css">
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script th:src="@{/vendor/fullcalendar/index.global.min.js}"></script>
 
 <!-- HEADER -->
 <div class="row mb-4 align-items-center">
@@ -28,14 +27,6 @@
 </div>
 
 <!-- ALERTES -->
-<div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
-    <i class="bi bi-check-circle me-2"></i><span th:text="${success}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
-<div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
-    <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
 <!-- STATS -->
 <div class="row g-3 mb-4">
@@ -201,20 +192,20 @@
                     const placeModeBadge = p.placeMode ? (placeModeMap[p.placeMode] || '') : '';
 
                     const newsTitleHtml = p.newsArticleUrl
-                        ? `<a href="${p.newsArticleUrl}" target="_blank" rel="noopener">${p.newsArticleTitle}</a>`
-                        : p.newsArticleTitle;
+                        ? `<a href="${/^https?:\/\//i.test(p.newsArticleUrl) ? escapeHtml(p.newsArticleUrl) : '#'}" target="_blank" rel="noopener">${escapeHtml(p.newsArticleTitle)}</a>`
+                        : escapeHtml(p.newsArticleTitle);
                     const newsBlock = p.newsArticleTitle
                         ? `<p><strong>Actu li&eacute;e au cours&nbsp;:</strong>
                             ${newsTitleHtml}
-                            ${p.newsArticleSource ? `<span class="text-muted small"> (${p.newsArticleSource})</span>` : ''}
+                            ${p.newsArticleSource ? `<span class="text-muted small"> (${escapeHtml(p.newsArticleSource)})</span>` : ''}
                            </p>`
                         : '';
 
                     body = `
                         <div class="d-flex gap-2 mb-3 flex-wrap">${statusBadge}${missedBadge}${typeBadge}${placeModeBadge}</div>
-                        ${p.objective ? `<p><strong>Objectif&nbsp;:</strong> ${p.objective}</p>` : ''}
-                        ${p.location ? `<p><strong>Lieu&nbsp;:</strong> ${p.location}</p>` : ''}
-                        ${p.chapter ? `<p><strong>Chapitre&nbsp;:</strong> ${p.chapter}</p>` : ''}
+                        ${p.objective ? `<p><strong>Objectif&nbsp;:</strong> ${escapeHtml(p.objective)}</p>` : ''}
+                        ${p.location ? `<p><strong>Lieu&nbsp;:</strong> ${escapeHtml(p.location)}</p>` : ''}
+                        ${p.chapter ? `<p><strong>Chapitre&nbsp;:</strong> ${escapeHtml(p.chapter)}</p>` : ''}
                         <p><strong>Dur&eacute;e&nbsp;:</strong> ${p.durationMinutes} min</p>
                         ${newsBlock}
                         ${replanifInfo}

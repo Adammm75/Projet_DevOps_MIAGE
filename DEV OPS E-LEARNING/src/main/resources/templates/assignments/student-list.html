@@ -3,42 +3,22 @@
       th:replace="~{layout/base :: layout(~{::body})}">
 
 <body>
-<div class="row mb-4">
-    <div class="col">
-        <h2 class="mb-0">
-            <i class="bi bi-file-earmark-text me-2"></i>Mes Devoirs
-        </h2>
-        <p class="text-muted mb-0">Tous les devoirs à rendre</p>
-    </div>
-</div>
+<nav aria-label="Fil d'Ariane">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a th:href="@{/student/assignments}">Devoirs</a></li>
+        <li class="breadcrumb-item active" aria-current="page"
+            th:text="${assignments != null and !#lists.isEmpty(assignments) and assignments[0].course != null} ? ${assignments[0].course.code} : 'Cours'">Cours</li>
+    </ol>
+</nav>
 
-<!-- Filtres -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form class="row g-3">
-            <div class="col-md-4">
-                <select class="form-select" name="status">
-                    <option value="" selected>Tous les statuts</option>
-                    <option value="pending">À rendre</option>
-                    <option value="submitted">Rendu</option>
-                    <option value="graded">Noté</option>
-                </select>
-            </div>
-            <div class="col-md-4">
-                <select class="form-select" name="courseId">
-                    <option value="" selected>Tous les cours</option>
-                    <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.code + ' - ' + c.title}">
-                        Cours
-                    </option>
-                </select>
-            </div>
-            <div class="col-md-4">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-funnel me-2"></i>Filtrer
-                </button>
-            </div>
-        </form>
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-2">
+    <div>
+        <div class="eyebrow">Devoirs du cours</div>
+        <h1 th:text="${assignments != null and !#lists.isEmpty(assignments) and assignments[0].course != null} ? ${assignments[0].course.title} : 'Devoirs'">Devoirs</h1>
     </div>
+    <a th:href="@{/student/courses/{id}(id=${courseId})}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Retour au cours
+    </a>
 </div>
 
 <!-- Stats rapides -->
@@ -102,7 +82,8 @@
                     </td>
                 </tr>
 
-                <tr th:each="a : ${assignments}">
+                <tr th:each="a : ${assignments}"
+                    th:with="sub=${submissionMap != null ? submissionMap[a.id] : null}, submitted=${sub != null}, graded=${sub != null and sub.grade != null}">
                     <td>
                         <span class="badge bg-secondary"
                               th:text="${a.course?.code}">CODE</span>
@@ -121,7 +102,7 @@
                         </p>
                     </td>
                     <td>
-                        <div th:with="now=${#temporals.createNow()}, isLate=${a.dueDate != null && now.isAfter(a.dueDate)}">
+                        <div th:with="isLate=${!submitted and a.dueDate != null and a.dueDate.toEpochMilli() < #dates.createNow().time}">
                             <span th:text="${#temporals.format(a.dueDate, 'dd/MM/yyyy HH:mm')}">
                                 01/01/2024 23:59
                             </span>
@@ -129,7 +110,7 @@
                             <span th:if="${isLate}" class="badge bg-danger">
                                 <i class="bi bi-exclamation-triangle me-1"></i>En retard
                             </span>
-                            <span th:unless="${isLate}" class="badge bg-success">
+                            <span th:if="${!isLate and !submitted}" class="badge bg-success">
                                 <i class="bi bi-clock me-1"></i>Dans les temps
                             </span>
                         </div>
@@ -138,28 +119,28 @@
                         <strong th:text="${a.maxGrade}">20</strong> pts
                     </td>
                     <td>
-                        <span th:if="${a.submitted}" class="badge bg-info">
+                        <span th:if="${submitted and !graded}" class="badge bg-info">
                             <i class="bi bi-check-circle me-1"></i>Rendu
                         </span>
-                        <span th:if="${a.graded}" class="badge bg-success">
+                        <span th:if="${graded}" class="badge bg-success">
                             <i class="bi bi-star me-1"></i>Noté
                         </span>
-                        <span th:if="${!a.submitted && !a.graded}" class="badge bg-warning">
+                        <span th:if="${!submitted}" class="badge bg-warning">
                             <i class="bi bi-hourglass-split me-1"></i>À rendre
                         </span>
                     </td>
                     <td class="text-end">
-                        <a th:if="${!a.submitted}"
+                        <a th:if="${!submitted}"
                            th:href="@{/student/assignments/{id}(id=${a.id})}"
                            class="btn btn-sm btn-primary">
                             <i class="bi bi-upload me-1"></i>Rendre
                         </a>
-                        <a th:if="${a.submitted && !a.graded}"
+                        <a th:if="${submitted and !graded}"
                            th:href="@{/student/assignments/{id}(id=${a.id})}"
                            class="btn btn-sm btn-outline-secondary">
                             <i class="bi bi-eye me-1"></i>Voir
                         </a>
-                        <a th:if="${a.graded}"
+                        <a th:if="${graded}"
                            th:href="@{/student/assignments/{id}(id=${a.id})}"
                            class="btn btn-sm btn-outline-success">
                             <i class="bi bi-star me-1"></i>Voir la note

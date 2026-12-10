@@ -14,15 +14,16 @@ jobs:
         working-directory: DEV OPS E-LEARNING
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Install Pandoc and LaTeX
         run: |
           sudo apt-get update
           sudo apt-get install -y pandoc texlive-latex-base texlive-fonts-recommended texlive-latex-extra
 
+      # Les images du rapport sont référencées en docs/assets/... depuis la racine du module.
       - name: Generate PDF
-        run: pandoc docs/report.md -o docs/report.pdf
+        run: pandoc docs/report.md -o docs/report.pdf --include-in-header=docs/preamble.tex
 
       - name: Upload PDF as artifact
         uses: actions/upload-artifact@v4

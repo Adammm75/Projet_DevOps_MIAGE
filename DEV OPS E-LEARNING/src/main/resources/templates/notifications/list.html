@@ -82,7 +82,7 @@
     </div>
 </div>
 
-<!-- 🚨 SECTION ALERTES SYSTÈME -->
+<!-- SECTION ALERTES SYSTÈME -->
 <div id="section-system" class="notification-section">
     <div class="card mb-4" th:if="${systemAlerts != null && !#lists.isEmpty(systemAlerts)}">
         <div class="card-header bg-danger text-white">
@@ -129,7 +129,7 @@
     </div>
 </div>
 
-<!-- 👥 SECTION NOUVEAUX UTILISATEURS -->
+<!-- SECTION NOUVEAUX UTILISATEURS -->
 <div id="section-users" class="notification-section" style="display: none;">
     <div class="card mb-4" th:if="${newUserNotifications != null && !#lists.isEmpty(newUserNotifications)}">
         <div class="card-header bg-info text-white">
@@ -178,7 +178,7 @@
     </div>
 </div>
 
-<!-- 📚 SECTION COURS -->
+<!-- SECTION COURS -->
 <div id="section-courses" class="notification-section" style="display: none;">
     <div class="card mb-4" th:if="${courseNotifications != null && !#lists.isEmpty(courseNotifications)}">
         <div class="card-header bg-success text-white">
@@ -233,7 +233,7 @@
     </div>
 </div>
 
-<!-- 📊 SECTION VISUALISATIONS & STATS - TAILLE RÉDUITE -->
+<!-- SECTION VISUALISATIONS & STATS - TAILLE RÉDUITE -->
 <div id="section-stats" class="notification-section" style="display: none;">
     <div class="row g-4">
         <!-- Graphique 1 : Inscriptions 7 derniers jours -->
@@ -323,7 +323,7 @@
     </div>
 </div>
 
-<!-- 📋 AUTRES NOTIFICATIONS -->
+<!-- AUTRES NOTIFICATIONS -->
 <div id="section-others" class="notification-section" style="display: none;">
     <div class="card">
         <div class="card-header">
@@ -368,7 +368,7 @@
 </div>
 
 <!-- Chart.js Script -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script th:src="@{/vendor/chartjs/chart.umd.min.js}"></script>
 <script th:inline="javascript">
     /*<![CDATA[*/
 

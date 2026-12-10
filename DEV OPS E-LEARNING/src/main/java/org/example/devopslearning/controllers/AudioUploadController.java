@@ -47,11 +47,10 @@ public class AudioUploadController {
 
         try {
             // 🔹 1. Récupération du cours
-            Cours course = courseRepository.findById(courseId).orElseGet(() -> {
-                Cours c = new Cours();
-                c.setTitle("Cours auto-créé " + courseId);
-                return courseRepository.save(c);
-            });
+            Cours course = courseRepository.findById(courseId).orElse(null);
+            if (course == null) {
+                return ResponseEntity.status(404).body(Map.of("error", "Cours introuvable : " + courseId));
+            }
 
             // 🔹 2. Sauvegarde temporaire du fichier
             tempFile = File.createTempFile("audio_", ".mp3");

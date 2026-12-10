@@ -35,13 +35,13 @@
                 <select name="difficulty" class="form-select" onchange="this.form.submit()">
                     <option value="" th:selected="${difficulty == null || difficulty.isBlank()}">Tous les niveaux</option>
                     <option value="EN_DIFFICULTE" th:selected="${'EN_DIFFICULTE'.equals(difficulty)}">
-                        🔴 En difficulté
+                        En difficulté
                     </option>
                     <option value="NORMAL" th:selected="${'NORMAL'.equals(difficulty)}">
-                        🔵 Normal
+                        Normal
                     </option>
                     <option value="AVANCE" th:selected="${'AVANCE'.equals(difficulty)}">
-                        🟢 Avancé
+                        Avancé
                     </option>
                 </select>
             </div>

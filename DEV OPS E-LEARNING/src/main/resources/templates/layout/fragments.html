@@ -4,7 +4,7 @@
 <body>
 
 <!-- Flash Messages Fragment -->
-<div th:fragment="flash">
+<div th:fragment="flash" class="flash-stack" th:if="${success != null or error != null or info != null or warning != null}">
     <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
         <i class="bi bi-check-circle me-2"></i>
         <span th:text="${success}"></span>
@@ -40,10 +40,10 @@
 
 <!-- Empty State Fragment -->
 <div th:fragment="empty-state(icon, title, message)">
-    <div class="text-center py-5">
-        <i class="bi fs-1 text-muted d-block mb-3" th:classappend="${icon}"></i>
-        <h5 class="text-muted" th:text="${title}">Titre</h5>
-        <p class="text-muted" th:text="${message}">Message</p>
+    <div class="empty-state">
+        <i class="bi fs-2 d-block mb-2" th:classappend="${icon}"></i>
+        <h5 th:text="${title}">Titre</h5>
+        <p class="mb-0" th:text="${message}">Message</p>
     </div>
 </div>
 

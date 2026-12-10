@@ -35,8 +35,8 @@ public class TeacherAssignmentController {
     private final TeacherAssignmentService teacherAssignmentService;
     private final CoursService coursService;
     private final UserService userService;
-    private final AssignmentClassRepository assignmentClassRepository;  // ⭐ AJOUTÉ
-    private final TeacherClassRepository teacherClassRepository;        // ⭐ AJOUTÉ
+    private final AssignmentClassRepository assignmentClassRepository;
+    private final TeacherClassRepository teacherClassRepository;
 
     // ========================================
     // 1️⃣ LISTE GLOBALE DES DEVOIRS (tous cours)
@@ -147,7 +147,7 @@ public class TeacherAssignmentController {
 
             model.addAttribute("assignment", assignment);
             model.addAttribute("course", course);
-            model.addAttribute("classes", classes);  // ⭐ AJOUTÉ
+            model.addAttribute("classes", classes);
 
             return "assignments/create";
         } catch (Exception e) {
@@ -164,7 +164,7 @@ public class TeacherAssignmentController {
                                    @RequestParam(required = false) String description,
                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dueDate,
                                    @RequestParam(required = false) BigDecimal maxGrade,
-                                   @RequestParam(required = false) List<Long> classeIds,  // ⭐ AJOUTÉ
+                                   @RequestParam(required = false) List<Long> classeIds,
                                    @AuthenticationPrincipal UserDetails userDetails,
                                    RedirectAttributes redirectAttributes) {
         try {
