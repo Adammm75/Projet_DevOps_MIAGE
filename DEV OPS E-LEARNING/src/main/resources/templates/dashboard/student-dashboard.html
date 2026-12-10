@@ -4,14 +4,21 @@
       th:replace="~{layout/base :: layout(~{::body})}">
 
 <body>
-<div class="row mb-4">
-    <div class="col">
-        <h2 class="mb-0">
-            <i class="bi bi-speedometer2 me-2"></i>Dashboard Étudiant
-        </h2>
-        <p class="text-muted mb-0">Bonjour <span th:text="${#authentication.name}">Utilisateur</span> !</p>
+<section class="hero" th:style="|background-image: url('@{/img/hero-student.jpg}')|">
+    <div class="hero-body">
+        <div class="eyebrow" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM', new java.util.Locale('fr', 'FR'))}">lundi 1 janvier</div>
+        <h1>Bonjour <span th:text="${@layoutInfo.firstName(#authentication)}">Alice</span></h1>
+        <p>Vos cours, vos échéances et vos résultats en un coup d'œil.</p>
+        <div class="hero-meta">
+            <div><strong th:text="${cours != null ? #lists.size(cours) : 0}">0</strong>cours suivis</div>
+            <div><strong th:text="${devoirs != null ? #lists.size(devoirs) : 0}">0</strong>devoirs à rendre</div>
+            <div>
+                <strong th:text="${averageGrade != null} ? ${#numbers.formatDecimal(averageGrade, 1, 1)} + ' / 20' : '—'">—</strong>moyenne générale
+            </div>
+            <div><strong th:text="${unreadMessages != null ? unreadMessages : 0}">0</strong>messages non lus</div>
+        </div>
     </div>
-</div>
+</section>
 
 <!-- ALERTES PLANNING -->
 <div th:if="${missedSessionsCount != null && missedSessionsCount > 0}"
@@ -33,11 +40,11 @@
                 <div class="card-body d-flex align-items-center gap-3 py-3">
                     <i class="bi bi-calendar3 fs-2 text-primary flex-shrink-0"></i>
                     <div>
-                        <h6 class="mb-0 text-dark">Mon Planning</h6>
+                        <h6 class="mb-0 text-dark">Mon planning</h6>
                         <small class="text-muted">
                             <span th:if="${thisWeekCount != null && thisWeekCount > 0}"
                                   th:text="${thisWeekCount} + ' session(s) cette semaine'"></span>
-                            <span th:unless="${thisWeekCount != null && thisWeekCount > 0}">Calendrier sessions &amp; deadlines</span>
+                            <span th:unless="${thisWeekCount != null && thisWeekCount > 0}">Sessions de révision et échéances</span>
                         </small>
                     </div>
                     <i class="bi bi-chevron-right ms-auto text-muted"></i>
@@ -51,7 +58,7 @@
                 <div class="card-body d-flex align-items-center gap-3 py-3">
                     <i class="bi bi-calendar-x fs-2 text-danger flex-shrink-0"></i>
                     <div>
-                        <h6 class="mb-0 text-dark">Mes Deadlines</h6>
+                        <h6 class="mb-0 text-dark">Mes échéances</h6>
                         <small class="text-muted">Devoirs classés par urgence</small>
                     </div>
                     <i class="bi bi-chevron-right ms-auto text-muted"></i>
@@ -65,7 +72,7 @@
                 <div class="card-body d-flex align-items-center gap-3 py-3">
                     <i class="bi bi-journals fs-2 text-success flex-shrink-0"></i>
                     <div>
-                        <h6 class="mb-0 text-dark">Mes Chapitres</h6>
+                        <h6 class="mb-0 text-dark">Mes chapitres</h6>
                         <small class="text-muted">Progression par module</small>
                     </div>
                     <i class="bi bi-chevron-right ms-auto text-muted"></i>
@@ -78,8 +85,7 @@
 <!-- EXAMENS À VENIR (7 jours) -->
 <div th:if="${upcomingExams != null && !#lists.isEmpty(upcomingExams)}"
      class="card mb-4 border-0 shadow-sm">
-    <div class="card-header d-flex align-items-center justify-content-between py-3"
-         style="background:linear-gradient(135deg,#fff3cd,#fff);">
+    <div class="card-header d-flex align-items-center justify-content-between py-3">
         <h5 class="mb-0 fw-bold">
             <i class="bi bi-mortarboard-fill me-2 text-warning"></i>Examens à venir
             <span class="badge bg-warning text-dark ms-2"
@@ -198,80 +204,6 @@
     </div>
 </div>
 
-<!-- Stats Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card border-primary">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Mes Cours</h6>
-                        <h3 class="mb-0" th:text="${cours != null ? #lists.size(cours) : 0}">0</h3>
-                    </div>
-                    <div class="fs-1 text-primary">
-                        <i class="bi bi-book"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card border-warning">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Devoirs à rendre</h6>
-                        <h3 class="mb-0" th:text="${devoirs != null ? #lists.size(devoirs) : 0}">0</h3>
-                    </div>
-                    <div class="fs-1 text-warning">
-                        <i class="bi bi-exclamation-triangle"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card border-success">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Moyenne générale</h6>
-                        <h3 class="mb-0">
-                            <span th:if="${averageGrade != null}">
-                                <span th:text="${#numbers.formatDecimal(averageGrade, 1, 2)}">0.00</span>/20
-                            </span>
-                            <span th:if="${averageGrade == null}">N/A</span>
-                        </h3>
-                    </div>
-                    <div class="fs-1 text-success">
-                        <i class="bi bi-trophy"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <a th:href="@{/messages}" class="text-decoration-none">
-            <div class="card border-danger">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="text-muted mb-1">Messages non lus</h6>
-                            <h3 class="mb-0" th:text="${unreadMessages != null ? unreadMessages : 0}">0</h3>
-                        </div>
-                        <div class="fs-1 text-danger">
-                            <i class="bi bi-envelope-fill"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </a>
-    </div>
-</div>
-
 <div class="row">
     <!-- Mes Cours -->
     <div class="col-lg-8 mb-4">
@@ -320,8 +252,7 @@
         <!-- Chapitres à réviser -->
         <div class="card mt-4"
              th:if="${lowMasteryChapters != null && !#lists.isEmpty(lowMasteryChapters)}">
-            <div class="card-header d-flex align-items-center gap-2 py-3"
-                 style="background:linear-gradient(135deg,#ffecd2,#fff);">
+            <div class="card-header d-flex align-items-center gap-2 py-3">
                 <i class="bi bi-lightning-fill text-warning fs-5"></i>
                 <h5 class="mb-0 fw-bold">Chapitres à réviser en priorité</h5>
                 <span class="badge bg-warning text-dark ms-auto"
@@ -495,27 +426,25 @@
         </div>
 
         <!-- ========================================
-             🎓 MA PROGRESSION — Badge Engine
+             MA PROGRESSION — Badge Engine
              ======================================== -->
-        <div class="card mt-4 border-0 shadow-sm">
-            <div class="card-body text-center py-4"
-                 style="background: linear-gradient(135deg, #667eea22, #764ba222); border-radius: 0.5rem;">
-                <div class="fs-1 mb-2">🎓</div>
-                <h5 class="fw-bold mb-1">Ma Progression</h5>
-                <p class="text-muted small mb-3">Points, niveaux et badges pédagogiques</p>
-                <a th:href="@{/progression/student}" class="btn btn-primary btn-sm px-4">
-                    <i class="bi bi-bar-chart-line me-1"></i>Voir ma progression
-                </a>
+        <div class="card mt-4">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="bi bi-award fs-3 text-primary"></i>
+                <div class="flex-grow-1">
+                    <h5 class="mb-0">XP &amp; badges</h5>
+                    <p class="text-muted small mb-0">Points, niveaux et badges obtenus dans vos cours.</p>
+                </div>
+                <a th:href="@{/badges/student}" class="btn btn-outline-primary btn-sm">Voir</a>
             </div>
         </div>
 
         <!-- ========================================
-             🚨 ABSENCES & RETARDS RÉCENTS
+             ABSENCES & RETARDS RÉCENTS
              ======================================== -->
         <div class="card mt-4 border-0 shadow-sm"
              th:if="${absencesRetards != null and !#lists.isEmpty(absencesRetards)}">
-            <div class="card-header d-flex justify-content-between align-items-center py-3"
-                 style="background: linear-gradient(135deg, #ff6b6b22, #feca5722);">
+            <div class="card-header d-flex justify-content-between align-items-center py-3">
                 <h5 class="mb-0 fw-bold">
                     <i class="bi bi-exclamation-triangle me-2 text-warning"></i>
                     Présences récentes
@@ -562,7 +491,7 @@
                                        th:text="${a.session.title}">Titre séance</small>
                                 <small class="fst-italic text-muted d-block"
                                        th:if="${a.note != null and !#strings.isEmpty(a.note)}"
-                                       th:text="${'💬 ' + a.note}">Note...</small>
+                                       th:text="${a.note}">Note...</small>
                             </div>
                         </div>
                     </div>
@@ -576,12 +505,11 @@
         </div>
 
         <!-- ========================================
-             💬 COMMENTAIRES PÉDAGOGIQUES
+             COMMENTAIRES PÉDAGOGIQUES
              ======================================== -->
         <div class="card mt-4"
              th:if="${pedagogicComments != null && !#lists.isEmpty(pedagogicComments)}">
-            <div class="card-header d-flex justify-content-between align-items-center"
-                 style="background: linear-gradient(135deg, #667eea22, #764ba222);">
+            <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0 fw-bold">
                     <i class="bi bi-chat-square-quote me-2 text-primary"></i>
                     Observations de vos enseignants

@@ -39,10 +39,10 @@
 <div id="courseList" class="row">
     <div th:if="${courses == null || #lists.isEmpty(courses)}" class="col-12">
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
-                <h5 class="text-muted">Aucun cours disponible</h5>
-                <p class="text-muted">Vous n'êtes inscrit à aucun cours pour le moment.</p>
+            <div class="empty-state">
+                <img th:src="@{/img/empty-desk.jpg}" alt="" onerror="this.remove()">
+                <h5>Aucun cours pour le moment</h5>
+                <p class="mb-0">Vos cours apparaîtront ici dès que l'administration vous aura inscrit·e à une classe.</p>
             </div>
         </div>
     </div>
@@ -114,15 +114,6 @@
     </div>
 </div>
 
-<style>
-    .hover-shadow {
-        transition: all 0.3s ease;
-    }
-    .hover-shadow:hover {
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
-        transform: translateY(-2px);
-    }
-</style>
 
 <script>
 document.getElementById('searchForm').addEventListener('submit', function(e) {
@@ -138,7 +129,7 @@ document.getElementById('searchForm').addEventListener('submit', function(e) {
     if (!query) return;
 
     fetch(`/api/v1/resources/search?q=${encodeURIComponent(query)}`)
-        .then(res => res.json())
+        .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
         .then(data => {
 
             if (!data || data.length === 0) {
@@ -162,9 +153,10 @@ document.getElementById('searchForm').addEventListener('submit', function(e) {
                 courseCard.innerHTML = `
                     <div class="card h-100 hover-shadow">
                         <div class="card-body">
-                            <h5 class="card-title mb-3">${course.title}</h5>
+                            <span class="badge bg-secondary mb-2">${escapeHtml(course.code)}</span>
+                            <h5 class="card-title mb-3">${escapeHtml(course.title)}</h5>
                             <div class="d-grid gap-2">
-                                <a href="/student/courses/${course.link.split('/').pop()}" 
+                                <a href="/student/courses/${encodeURIComponent(course.id)}" 
                                    class="btn btn-primary">
                                     <i class="bi bi-box-arrow-in-right me-2"></i>
                                     Accéder au cours

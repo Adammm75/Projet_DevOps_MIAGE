@@ -3,48 +3,8 @@
       th:replace="~{layout/base :: layout(~{::body})}">
 <body>
 
-<style>
-    .section-card {
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        margin-bottom: 2rem;
-    }
-    .section-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 1.25rem 1.5rem;
-        border-radius: 12px 12px 0 0;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    .avatar-circle {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-        color: white;
-        margin-right: 12px;
-    }
-    .badge-custom {
-        padding: 0.5rem 1rem;
-        border-radius: 20px;
-        font-weight: 600;
-    }
-</style>
 
 <!-- Messages flash -->
-<div th:if="${success}" class="alert alert-success alert-dismissible fade show">
-    <i class="bi bi-check-circle me-2"></i><span th:text="${success}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
-<div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
-    <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
 <!-- Breadcrumb + Header -->
 <div class="row mb-4">
@@ -127,7 +87,7 @@
     <!-- CONTENU PRINCIPAL -->
     <div class="col-md-8">
 
-        <!-- ⭐ SECTION ENSEIGNANTS -->
+        <!-- SECTION ENSEIGNANTS -->
         <div class="card section-card">
             <div class="section-header">
                 <h5 class="mb-0">
@@ -169,7 +129,7 @@
             </div>
         </div>
 
-        <!-- ⭐ SECTION COURS -->
+        <!-- SECTION COURS -->
         <div class="card section-card">
             <div class="section-header">
                 <h5 class="mb-0">
@@ -298,7 +258,7 @@
     </div>
 </div>
 
-<!-- ⭐ MODAL AFFECTER ENSEIGNANT -->
+<!-- MODAL AFFECTER ENSEIGNANT -->
 <div class="modal fade" id="addTeacherModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -336,7 +296,7 @@
     </div>
 </div>
 
-<!-- ⭐ MODAL AFFECTER COURS -->
+<!-- MODAL AFFECTER COURS -->
 <div class="modal fade" id="addCourseModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">

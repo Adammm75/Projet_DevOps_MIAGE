@@ -54,6 +54,18 @@ Trois conteneurs principaux sont utilisés : le backend Spring Boot, MySQL avec 
 Un fichier docker-compose.yml définit les services, leurs configurations, le réseau interne et les volumes associés. Le tout peut être lancé très simplement grâce à une commande unique.
 
 
+🚀 Lancer le projet en local
+
+1. Démarrer MySQL 8 sur le port 3307 (base `elearning`, utilisateur `root` / `root` par défaut — voir `application.yml`).
+2. Depuis le dossier `DEV OPS E-LEARNING` : `./gradlew bootRun`, puis ouvrir http://localhost:8080.
+3. Au premier démarrage, les rôles et les badges de référence sont créés automatiquement.
+   Pour créer aussi un premier compte administrateur, définir avant le lancement :
+   `ISMS_ADMIN_EMAIL=admin@exemple.fr` et `ISMS_ADMIN_PASSWORD=<mot de passe>` (ignoré si un administrateur existe déjà).
+4. Données de démonstration (facultatif) : `docs/seed_data.sql` complète une base existante (utilisateurs 1 à 22, cours, classes).
+
+Les tests (`./gradlew test`) utilisent la base `elearning_test` sur le même serveur MySQL ; la CI GitHub Actions la fournit via un service MySQL.
+Les bibliothèques front (Bootstrap, icônes, polices, Chart.js, FullCalendar…) sont servies localement depuis `src/main/resources/static/vendor`.
+
 🧪 Tests & Qualité
 
 Les tests unitaires et d’intégration sont réalisés à l’aide de JUnit 5, MockMvc et Testcontainers.

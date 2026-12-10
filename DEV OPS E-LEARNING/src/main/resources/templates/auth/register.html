@@ -1,38 +1,85 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/base :: layout(~{::body})}">
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Créer un compte · E-Learning MIAGE</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}"></script>
+</head>
 <body>
-<h2>Inscription étudiant</h2>
 
-<div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+<div class="auth-shell">
 
-<form th:action="@{/register}" th:object="${registerForm}" method="post" class="mt-3 col-md-6">
+    <section class="auth-visual" th:style="|background-image: url('@{/img/hallway.jpg}')|">
+        <a class="brand" th:href="@{/}">
+            <span class="brand-mark">EL</span>
+            <span class="brand-name">E-Learning<span class="brand-sub">Master MIAGE</span></span>
+        </a>
+        <figure class="auth-quote mb-0">
+            <blockquote>Suivez vos cours, rendez vos devoirs et gardez un œil sur votre progression.</blockquote>
+            <figcaption>L'inscription en ligne est réservée aux étudiants.</figcaption>
+        </figure>
+    </section>
 
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <label class="form-label">Prénom</label>
-            <input th:field="*{firstName}" class="form-control" required>
+    <main class="auth-panel">
+        <div class="auth-card">
+            <a class="auth-mobile-brand" th:href="@{/}">
+                <span class="brand-mark">EL</span>
+                <strong>E-Learning MIAGE</strong>
+            </a>
+
+            <h1>Créer un compte</h1>
+            <p class="lead">Quelques informations suffisent pour commencer.</p>
+
+            <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+            <form th:action="@{/register}" th:object="${registerForm}" method="post">
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="firstName">Prénom</label>
+                        <input th:field="*{firstName}" id="firstName" class="form-control"
+                               autocomplete="given-name" maxlength="100" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="lastName">Nom</label>
+                        <input th:field="*{lastName}" id="lastName" class="form-control"
+                               autocomplete="family-name" maxlength="100" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="email">Adresse email</label>
+                    <input type="email" th:field="*{email}" id="email" class="form-control"
+                           autocomplete="email" maxlength="255" required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="password">Mot de passe</label>
+                    <div class="password-field">
+                        <input type="password" name="password" id="password" class="form-control pe-5"
+                               autocomplete="new-password" minlength="6" maxlength="100" required
+                               aria-describedby="passwordHelp">
+                        <button type="button" class="toggle-visibility" aria-label="Afficher le mot de passe">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <div id="passwordHelp" class="form-text">6 caractères minimum.</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Créer mon compte</button>
+            </form>
+
+            <div class="auth-foot">
+                Vous avez déjà un compte ?
+                <a th:href="@{/login}" class="fw-semibold">Se connecter</a>
+            </div>
         </div>
-        <div class="col-md-6 mb-3">
-            <label class="form-label">Nom</label>
-            <input th:field="*{lastName}" class="form-control" required>
-        </div>
-    </div>
+    </main>
+</div>
 
-    <div class="mb-3">
-        <label class="form-label">Email</label>
-        <input type="email" th:field="*{email}" class="form-control" required>
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Mot de passe</label>
-        <input type="password" th:field="*{password}" class="form-control" required minlength="6">
-        <small class="text-muted">Minimum 6 caractères</small>
-    </div>
-
-    <button type="submit" class="btn btn-success">Créer mon compte</button>
-    <a th:href="@{/login}" class="btn btn-link">Déjà un compte ? Se connecter</a>
-</form>
 </body>
 </html>

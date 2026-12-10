@@ -19,13 +19,14 @@ public class UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
-    private final CoursRepository coursRepository; // ✅ AJOUTÉ
+    private final CoursRepository coursRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public User registerUser(RegisterRequest request, String roleName) {
 
         // Vérifier si l'email existe déjà
+        request.setEmail(request.getEmail().trim());
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new RuntimeException("Cet email est déjà utilisé");
         }
@@ -94,10 +95,24 @@ public class UserService {
     @Transactional
     public User updateUser(User user) {
         User existingUser = findById(user.getId());
+        userRepository.findByEmail(user.getEmail())
+                .filter(other -> !other.getId().equals(user.getId()))
+                .ifPresent(other -> { throw new RuntimeException("Cet email est déjà utilisé"); });
         existingUser.setFirstName(user.getFirstName());
         existingUser.setLastName(user.getLastName());
         existingUser.setEmail(user.getEmail());
+        existingUser.setPhone(user.getPhone());
         return userRepository.save(existingUser);
+    }
+
+    /**
+     * Change le mot de passe (déjà validé par l'appelant) en le hachant.
+     */
+    @Transactional
+    public void changePassword(Long userId, String rawPassword) {
+        User existingUser = findById(userId);
+        existingUser.setPassword(passwordEncoder.encode(rawPassword));
+        userRepository.save(existingUser);
     }
 
     /**

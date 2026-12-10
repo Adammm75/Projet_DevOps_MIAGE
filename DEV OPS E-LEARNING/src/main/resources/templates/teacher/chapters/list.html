@@ -22,10 +22,6 @@
 </div>
 
 <!-- ALERTES -->
-<div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
-    <i class="bi bi-check-circle me-2"></i><span th:text="${success}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
 <!-- LISTE DES CHAPITRES -->
 <div class="card" th:if="${chapters != null and !#lists.isEmpty(chapters)}">

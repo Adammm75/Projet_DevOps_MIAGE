@@ -5,6 +5,8 @@ import org.example.devopslearning.entities.CourseProgress;
 import org.example.devopslearning.entities.Cours;
 import org.example.devopslearning.entities.User;
 import org.example.devopslearning.services.CourseProgressService;
+import org.example.devopslearning.web.ApiAccessGuard;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,9 +18,11 @@ public class CourseProgressController {
 
     @PostMapping("/{userId}/{courseId}")
     public CourseProgress updateProgress(
+            @AuthenticationPrincipal User currentUser,
             @PathVariable Long userId,
             @PathVariable Long courseId
     ) {
+        ApiAccessGuard.requireSelfOrStaff(currentUser, userId);
 
         User user = new User();
         user.setId(userId);

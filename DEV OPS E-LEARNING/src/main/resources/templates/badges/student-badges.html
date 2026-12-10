@@ -55,8 +55,7 @@
                 </div>
                 <div class="progress rounded-pill mb-1" style="height:18px;">
                     <div class="progress-bar rounded-pill fw-bold"
-                         style="background:linear-gradient(90deg,#f59e0b,#ef4444);"
-                         th:style="'width:' + ${summary.progressToNext} + '%; background:linear-gradient(90deg,#f59e0b,#ef4444);'"
+                         th:style="'width:' + ${summary.progressToNext} + '%;'"
                          th:text="${summary.progressToNext} + '%'">0%</div>
                 </div>
                 <div class="d-flex gap-3 mt-2">
@@ -159,21 +158,6 @@
 
 </div>
 
-<style>
-    /* Niveaux */
-    .level-DECOUVERTE    { background:#f1f5f9; color:#64748b; }
-    .level-COMPREHENSION { background:#eff6ff; color:#3b82f6; }
-    .level-MAITRISE      { background:#fefce8; color:#ca8a04; box-shadow:0 0 0 3px rgba(245,158,11,0.3); }
-
-    /* Badges */
-    .badge-item { background:#fafafa; transition:background 0.15s; }
-    .badge-item:hover { background:#fef9ec; }
-    .badge-icon-warning  { background:#fef9c3; color:#ca8a04; }
-    .badge-icon-success  { background:#dcfce7; color:#16a34a; }
-    .badge-icon-primary  { background:#dbeafe; color:#2563eb; }
-    .badge-icon-info     { background:#e0f2fe; color:#0284c7; }
-    .badge-icon-danger   { background:#fee2e2; color:#dc2626; }
-</style>
 
 </body>
 </html>

@@ -38,3 +38,9 @@ out/
 
 ### Secrets — NEVER commit ####
 .env
+
+### Fichiers générés à l'exécution ###
+uploads/
+.tmp_news/
+hs_err_pid*.log
+replay_pid*.log

@@ -287,7 +287,7 @@ public class BadgeEngineService {
                     + (AcademicLevel.MAITRISE.getMinPoints() - total) + " pts";
         } else {
             progressToNext = 100;
-            nextLevelInfo  = "🏆 Niveau maximum atteint !";
+            nextLevelInfo  = "Niveau maximum atteint !";
         }
 
         return new StudentBadgesSummaryDTO(total, level, badges, txs, progressToNext, nextLevelInfo);
@@ -382,16 +382,16 @@ public class BadgeEngineService {
 
         if (ratio >= 1.5) {
             signal     = EvolutionSignal.ACCELERATION;
-            suggestion = "📈 Étudiant en forte progression — proposer un contenu avancé ou un défi supplémentaire.";
+            suggestion = "Étudiant en forte progression — proposer un contenu avancé ou un défi supplémentaire.";
         } else if (ratio >= 0.75) {
             signal     = EvolutionSignal.STABLE;
-            suggestion = "✅ Rythme stable — continuer le suivi habituel.";
+            suggestion = "Rythme stable — continuer le suivi habituel.";
         } else if (olderPoints == 0 && recentPoints == 0) {
             signal     = EvolutionSignal.INACTIF;
-            suggestion = "⚠️ Aucune activité détectée — contacter l'étudiant pour vérifier sa situation.";
+            suggestion = "Aucune activité détectée — contacter l'étudiant pour vérifier sa situation.";
         } else {
             signal     = EvolutionSignal.RALENTISSEMENT;
-            suggestion = "🔻 Baisse d'engagement détectée — prévoir un entretien ou un accompagnement personnalisé.";
+            suggestion = "Baisse d'engagement détectée — prévoir un entretien ou un accompagnement personnalisé.";
         }
 
         return new EvolutionDTO(recentPoints, olderPoints, ratio, signal, suggestion);

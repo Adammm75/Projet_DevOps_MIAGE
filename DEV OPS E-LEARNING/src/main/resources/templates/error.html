@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${status != null ? status + ' · ' : ''} + 'E-Learning MIAGE'">Erreur · E-Learning MIAGE</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="error-page">
+    <div class="error-card">
+        <img th:src="@{/img/lecture-hall.jpg}" alt="" onerror="this.remove()">
+
+        <div class="code" th:text="${status} ?: 'Oups'">404</div>
+
+        <th:block th:switch="${status}">
+            <th:block th:case="404">
+                <h1 class="h3">Cette page n'existe pas</h1>
+                <p class="text-muted">Le lien est peut-être ancien, ou la ressource a été supprimée.</p>
+            </th:block>
+            <th:block th:case="403">
+                <h1 class="h3">Accès réservé</h1>
+                <p class="text-muted">Votre compte n'a pas les droits nécessaires pour ouvrir cette page.</p>
+            </th:block>
+            <th:block th:case="401">
+                <h1 class="h3">Connexion requise</h1>
+                <p class="text-muted">Connectez-vous pour continuer.</p>
+            </th:block>
+            <th:block th:case="*">
+                <h1 class="h3">Quelque chose s'est mal passé</h1>
+                <p class="text-muted">Le serveur n'a pas pu traiter la demande. Réessayez dans un instant ;
+                    si le problème persiste, signalez-le à l'administration.</p>
+            </th:block>
+        </th:block>
+
+        <div class="d-flex gap-2 justify-content-center mt-4">
+            <a th:href="@{/dashboard}" class="btn btn-primary"><i class="bi bi-house me-1"></i>Retour à l'accueil</a>
+            <a href="javascript:history.back()" class="btn btn-outline-secondary">Page précédente</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

@@ -55,7 +55,7 @@ public class AbsenceJustificationService {
                         student,
                         admin.getEmail(),
                         null,
-                        "📋 Justificatif d'absence — " + student.getFirstName() + " " + student.getLastName(),
+                        "Justificatif d'absence — " + student.getFirstName() + " " + student.getLastName(),
                         buildNotificationBody(student, attendance, reason)
                 );
             } catch (Exception ignored) {}
@@ -92,13 +92,12 @@ public class AbsenceJustificationService {
 
         // Notifier l'étudiant
         try {
-            String emoji = approved ? "✅" : "❌";
             String result = approved ? "approuvé" : "refusé";
             messagingService.sendMessage(
                     admin,
                     j.getStudent().getEmail(),
                     null,
-                    emoji + " Votre justificatif a été " + result,
+                    "Votre justificatif a été " + result,
                     buildResponseBody(j, approved, adminComment, admin)
             );
         } catch (Exception ignored) {}
@@ -163,7 +162,7 @@ public class AbsenceJustificationService {
 
     private String buildResponseBody(AbsenceJustification j, boolean approved,
                                      String comment, User admin) {
-        String result = approved ? "approuvé ✅" : "refusé ❌";
+        String result = approved ? "approuvé" : "refusé";
         return "Votre justificatif d'absence a été " + result + ".\n\n" +
                 "Cours   : " + j.getAttendance().getSession().getCourse().getTitle() + "\n" +
                 "Séance  : " + j.getAttendance().getSession().getTitle() + "\n\n" +

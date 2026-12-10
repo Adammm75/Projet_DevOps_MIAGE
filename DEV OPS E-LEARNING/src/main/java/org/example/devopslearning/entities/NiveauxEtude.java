@@ -12,7 +12,7 @@ import lombok.Setter;
 @Table(name = "niveaux_etudes")
 public class NiveauxEtude {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)  // ✅ AJOUTÉ
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
     private Long id;
 

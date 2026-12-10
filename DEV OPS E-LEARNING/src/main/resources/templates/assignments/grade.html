@@ -41,8 +41,7 @@
                 <div class="row align-items-center">
                     <div class="col-md-6">
                         <div class="d-flex align-items-center">
-                            <div class="bg-gradient rounded-circle d-flex align-items-center justify-content-center me-3"
-                                 style="width: 60px; height: 60px; font-size: 20px; font-weight: 600; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px; font-size: 20px; font-weight: 600; background: var(--accent); color: #fff;">
                                 <span th:text="${#strings.substring(submission.student.firstName, 0, 1) + #strings.substring(submission.student.lastName, 0, 1)}">JD</span>
                             </div>
                             <div>
@@ -102,7 +101,7 @@
 
         <!-- Formulaire de notation -->
         <div class="card border-0 shadow-sm">
-            <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="card-header py-3">
                 <h5 class="mb-0 fw-bold">
                     <i class="bi bi-star me-2"></i>Évaluation et feedback
                 </h5>
@@ -162,13 +161,13 @@
                                   th:text="${submission.feedback}"
                                   placeholder="Donnez un feedback constructif à l'étudiant...
 
-✅ Points positifs :
+Points positifs :
 - ...
 
-⚠️ Points à améliorer :
+Points à améliorer :
 - ...
 
-💡 Conseils pour progresser :
+Conseils pour progresser :
 - ..."></textarea>
                         <small class="form-text text-muted">
                             <i class="bi bi-lightbulb me-1"></i>

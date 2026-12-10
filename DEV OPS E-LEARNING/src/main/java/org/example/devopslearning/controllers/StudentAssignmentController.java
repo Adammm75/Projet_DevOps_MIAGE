@@ -106,9 +106,18 @@ public class StudentAssignmentController {
                         (s1, s2) -> s1.getSubmittedAt().isAfter(s2.getSubmittedAt()) ? s1 : s2
                 ));
 
+        long submittedCount = assignments.stream().filter(a -> submissionMap.containsKey(a.getId())).count();
+        long gradedCount = assignments.stream()
+                .map(a -> submissionMap.get(a.getId()))
+                .filter(s -> s != null && s.getGrade() != null)
+                .count();
+
         model.addAttribute("assignments", assignments);
         model.addAttribute("submissionMap", submissionMap);
         model.addAttribute("courseId", courseId);
+        model.addAttribute("pendingCount", assignments.size() - submittedCount);
+        model.addAttribute("submittedCount", submittedCount);
+        model.addAttribute("gradedCount", gradedCount);
 
         return "assignments/student-list";
     }

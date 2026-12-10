@@ -24,7 +24,7 @@ public class EnrollmentController {
     private final UserRepository userRepository;
     private final CourseTeacherRepository courseTeacherRepository;
     private final CourseEnrollmentRepository enrollmentRepository;
-    private final InscriptionsClassRepository inscriptionsClassRepository;  // ✅ AJOUTÉ
+    private final InscriptionsClassRepository inscriptionsClassRepository;
 
     /**
      * Affiche la page de gestion des inscriptions

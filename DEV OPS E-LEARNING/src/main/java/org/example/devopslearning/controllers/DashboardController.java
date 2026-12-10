@@ -2,6 +2,7 @@ package org.example.devopslearning.controllers;
 
 import lombok.RequiredArgsConstructor;
 import org.example.devopslearning.entities.User;
+import org.example.devopslearning.repositories.UserRepository;
 import org.example.devopslearning.services.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -22,6 +23,7 @@ public class DashboardController {
     private final TeacherDashboardService  teacherDashboardService;
     private final MessagingService         messagingService;
     private final TeacherReminderService   reminderService;
+    private final UserRepository           userRepository;
 
     @GetMapping("/dashboard")
     public String dashboard(Authentication auth, Model model) {
@@ -66,6 +68,8 @@ public class DashboardController {
         }
 
         model.addAttribute("courses", coursService.listAll());
+        model.addAttribute("teacherCount", userRepository.countByRoleName("ROLE_TEACHER"));
+        model.addAttribute("studentCount", userRepository.countByRoleName("ROLE_STUDENT"));
         addUnreadMessagesToModel(model, current);
         return "dashboard/admin-dashboard";
     }

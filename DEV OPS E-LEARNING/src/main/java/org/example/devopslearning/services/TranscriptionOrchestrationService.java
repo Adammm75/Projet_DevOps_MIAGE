@@ -43,11 +43,11 @@ public class TranscriptionOrchestrationService {
     public void processGladiaPayload(GladiaWebhookDto p) {
         try {
             // 1. Récupérer ou créer le cours
-            Cours course = courseRepository.findById(p.getCourseId()).orElseGet(() -> {
-                Cours c = new Cours();
-                c.setTitle("Cours auto-créé " + (p.getCourseId() == null ? UUID.randomUUID() : p.getCourseId()));
-                return courseRepository.save(c);
-            });
+            if (p.getCourseId() == null) {
+                throw new IllegalArgumentException("courseId manquant dans le payload Gladia");
+            }
+            Cours course = courseRepository.findById(p.getCourseId())
+                    .orElseThrow(() -> new IllegalArgumentException("Cours introuvable : " + p.getCourseId()));
 
             CourseRessource r = new CourseRessource();
             r.setCourse(course);

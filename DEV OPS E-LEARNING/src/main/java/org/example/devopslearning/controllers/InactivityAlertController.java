@@ -17,10 +17,6 @@ public class InactivityAlertController {
         this.service = service;
     }
 
-    @GetMapping("/test")
-    public ResponseEntity<String> test() {
-        return ResponseEntity.ok("API fonctionne !");
-    }
 
     // Teacher: get open alerts for courses they teach
     @GetMapping("/teacher/{teacherId}/alerts")

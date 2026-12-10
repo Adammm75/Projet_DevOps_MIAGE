@@ -6,92 +6,6 @@
 </head>
 <body>
 
-<style>
-    :root {
-        --primary: #667eea;
-        --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        --shadow-md: 0 4px 16px rgba(102, 126, 234, 0.15);
-    }
-
-    .page-title {
-        font-size: 2.5rem;
-        font-weight: 800;
-        background: var(--gradient-primary);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    .form-card {
-        background: white;
-        border-radius: 20px;
-        padding: 2.5rem;
-        box-shadow: var(--shadow-md);
-        margin-bottom: 2rem;
-    }
-
-    .form-card-header {
-        background: var(--gradient-primary);
-        color: white;
-        padding: 1.5rem 2rem;
-        border-radius: 16px 16px 0 0;
-        margin: -2.5rem -2.5rem 2rem -2.5rem;
-    }
-
-    .sidebar-card {
-        position: sticky;
-        top: 100px;
-        background: white;
-        border-radius: 20px;
-        padding: 2rem;
-        box-shadow: var(--shadow-md);
-    }
-
-    .classe-checkbox {
-        padding: 0.75rem;
-        border: 2px solid #e5e7eb;
-        border-radius: 8px;
-        transition: all 0.3s;
-    }
-
-    .classe-checkbox:hover {
-        border-color: var(--primary);
-        background: #f9fafb;
-    }
-
-    .classe-checkbox input:checked ~ label {
-        color: var(--primary);
-        font-weight: 600;
-    }
-
-    .question-card {
-        background: white;
-        border: 2px solid #e5e7eb;
-        border-radius: 16px;
-        padding: 1.5rem;
-        margin-bottom: 1.5rem;
-        transition: all 0.3s;
-    }
-
-    .question-card:hover {
-        border-color: var(--primary);
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
-    }
-
-    .option-item {
-        background: #f9fafb;
-        border-radius: 12px;
-        padding: 1rem;
-        margin-bottom: 0.75rem;
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-    }
-
-    .option-item.correct {
-        background: #d1fae5;
-        border: 2px solid #10b981;
-    }
-</style>
 
 <div class="container-fluid p-4">
     <nav aria-label="breadcrumb" class="mb-4">
@@ -229,7 +143,7 @@
                     </div>
                 </div>
 
-                <!-- ⭐ QUESTIONS -->
+                <!-- QUESTIONS -->
                 <div class="form-card">
                     <div class="form-card-header d-flex justify-content-between align-items-center">
                         <h5 class="mb-0"><i class="bi bi-question-circle-fill me-2"></i>Questions</h5>
@@ -456,7 +370,7 @@
                 <div class="d-flex justify-content-between align-items-start mb-3">
                     <div class="flex-grow-1">
                         <h6 class="mb-1">Question ${index + 1} <span class="badge bg-primary">${q.points} pts</span></h6>
-                        <p class="mb-2">${q.texte}</p>
+                        <p class="mb-2">${escapeHtml(q.texte)}</p>
                         <small class="text-muted">${q.type === 'CHOIX_SIMPLE' ? 'Choix simple' : 'Choix multiple'}</small>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteQuestion(${index})">
@@ -467,7 +381,7 @@
                     ${q.options.map(opt => `
                         <div class="option-item ${opt.estCorrecte ? 'correct' : ''}">
                             ${opt.estCorrecte ? '<i class="bi bi-check-circle-fill text-success"></i>' : '<i class="bi bi-circle"></i>'}
-                            ${opt.texte}
+                            ${escapeHtml(opt.texte)}
                         </div>
                     `).join('')}
                 </div>

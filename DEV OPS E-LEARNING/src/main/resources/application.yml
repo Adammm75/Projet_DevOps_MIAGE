@@ -61,6 +61,10 @@ gladia:
   api-key: ${GLADIA_API_KEY:}
 
 isms:
+  bootstrap:
+    # Crée un premier compte administrateur au démarrage si aucun n'existe (laisser vide pour ignorer)
+    admin-email: ${ISMS_ADMIN_EMAIL:}
+    admin-password: ${ISMS_ADMIN_PASSWORD:}
   google:
     calendar-enabled: ${GOOGLE_CALENDAR_ENABLED:false}
     maps-enabled: ${GOOGLE_MAPS_ENABLED:false}

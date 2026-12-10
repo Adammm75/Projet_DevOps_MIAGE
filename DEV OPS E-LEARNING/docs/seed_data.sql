@@ -27,36 +27,36 @@ INSERT IGNORE INTO `user_roles` (`user_id`, `role_id`) VALUES
 -- ============================================================
 -- 2. QCM QUESTIONS & OPTIONS (pour qcms 2001, 2002, 2003)
 -- ============================================================
-INSERT IGNORE INTO `qcm_questions` (`id`, `qcm_id`, `texte`, `texte_question`, `type`, `type_question`, `points`, `ordre`, `position`) VALUES
-(2112, 2001, 'Quel est le port par defaut de Spring Boot ?',          'Quel est le port par defaut de Spring Boot ?',          'CHOIX_SIMPLE', 'CHOIX_SIMPLE', 2.00, 1, 1),
-(2113, 2001, 'Quelle annotation demarre une app Spring Boot ?',       'Quelle annotation demarre une app Spring Boot ?',       'CHOIX_SIMPLE', 'CHOIX_SIMPLE', 2.00, 2, 2),
-(2114, 2001, 'Quel fichier contient la configuration Spring Boot ?',  'Quel fichier contient la configuration Spring Boot ?',  'CHOIX_SIMPLE', 'CHOIX_SIMPLE', 2.00, 3, 3),
-(2115, 2002, 'Quel verbe HTTP cree une ressource ?',                  'Quel verbe HTTP cree une ressource ?',                  'CHOIX_SIMPLE', 'CHOIX_SIMPLE', 2.00, 1, 1),
-(2116, 2002, 'Quel code HTTP signifie "Non trouve" ?',                'Quel code HTTP signifie "Non trouve" ?',                'CHOIX_SIMPLE', 'CHOIX_SIMPLE', 2.00, 2, 2),
-(2117, 2002, 'Quelle annotation Spring mappe une requete GET ?',      'Quelle annotation Spring mappe une requete GET ?',      'CHOIX_SIMPLE', 'CHOIX_SIMPLE', 2.00, 3, 3),
-(2118, 2003, 'Quelle commande SQL supprime une table ?',              'Quelle commande SQL supprime une table ?',              'CHOIX_SIMPLE', 'CHOIX_SIMPLE', 2.00, 1, 1),
-(2119, 2003, 'Quel mot-cle SQL evite les doublons ?',                 'Quel mot-cle SQL evite les doublons ?',                 'CHOIX_SIMPLE', 'CHOIX_SIMPLE', 2.00, 2, 2),
-(2120, 2003, 'Quelle clause SQL filtre les groupes ?',                'Quelle clause SQL filtre les groupes ?',                'CHOIX_SIMPLE', 'CHOIX_SIMPLE', 2.00, 3, 3);
+INSERT IGNORE INTO `qcm_questions` (`id`, `qcm_id`, `texte_question`, `type_question`, `points`, `position`) VALUES
+(2112, 2001, 'Quel est le port par defaut de Spring Boot ?', 'CHOIX_SIMPLE', 2.00, 1),
+(2113, 2001, 'Quelle annotation demarre une app Spring Boot ?', 'CHOIX_SIMPLE', 2.00, 2),
+(2114, 2001, 'Quel fichier contient la configuration Spring Boot ?', 'CHOIX_SIMPLE', 2.00, 3),
+(2115, 2002, 'Quel verbe HTTP cree une ressource ?', 'CHOIX_SIMPLE', 2.00, 1),
+(2116, 2002, 'Quel code HTTP signifie "Non trouve" ?', 'CHOIX_SIMPLE', 2.00, 2),
+(2117, 2002, 'Quelle annotation Spring mappe une requete GET ?', 'CHOIX_SIMPLE', 2.00, 3),
+(2118, 2003, 'Quelle commande SQL supprime une table ?', 'CHOIX_SIMPLE', 2.00, 1),
+(2119, 2003, 'Quel mot-cle SQL evite les doublons ?', 'CHOIX_SIMPLE', 2.00, 2),
+(2120, 2003, 'Quelle clause SQL filtre les groupes ?', 'CHOIX_SIMPLE', 2.00, 3);
 
-INSERT IGNORE INTO `qcm_options` (`id`, `question_id`, `texte`, `texte_option`, `est_correcte`, `ordre`) VALUES
+INSERT IGNORE INTO `qcm_options` (`id`, `question_id`, `texte_option`, `est_correcte`) VALUES
 -- Q2112 port Spring Boot
-(37, 2112, '3000', '3000', 0, 1),(38, 2112, '8080', '8080', 1, 2),(39, 2112, '8000', '8000', 0, 3),(40, 2112, '4200', '4200', 0, 4),
+(37, 2112, '3000', 0),(38, 2112, '8080', 1),(39, 2112, '8000', 0),(40, 2112, '4200', 0),
 -- Q2113 annotation
-(41, 2113, '@SpringBootApplication', '@SpringBootApplication', 1, 1),(42, 2113, '@EnableSpring', '@EnableSpring', 0, 2),(43, 2113, '@RunWith', '@RunWith', 0, 3),(44, 2113, '@Component', '@Component', 0, 4),
+(41, 2113, '@SpringBootApplication', 1),(42, 2113, '@EnableSpring', 0),(43, 2113, '@RunWith', 0),(44, 2113, '@Component', 0),
 -- Q2114 fichier config
-(45, 2114, 'config.xml', 'config.xml', 0, 1),(46, 2114, 'application.properties', 'application.properties', 1, 2),(47, 2114, 'spring.config', 'spring.config', 0, 3),(48, 2114, 'boot.yml', 'boot.yml', 0, 4),
+(45, 2114, 'config.xml', 0),(46, 2114, 'application.properties', 1),(47, 2114, 'spring.config', 0),(48, 2114, 'boot.yml', 0),
 -- Q2115 verbe HTTP
-(49, 2115, 'GET', 'GET', 0, 1),(50, 2115, 'DELETE', 'DELETE', 0, 2),(51, 2115, 'POST', 'POST', 1, 3),(52, 2115, 'PUT', 'PUT', 0, 4),
+(49, 2115, 'GET', 0),(50, 2115, 'DELETE', 0),(51, 2115, 'POST', 1),(52, 2115, 'PUT', 0),
 -- Q2116 code 404
-(53, 2116, '200', '200', 0, 1),(54, 2116, '301', '301', 0, 2),(55, 2116, '404', '404', 1, 3),(56, 2116, '500', '500', 0, 4),
+(53, 2116, '200', 0),(54, 2116, '301', 0),(55, 2116, '404', 1),(56, 2116, '500', 0),
 -- Q2117 @GetMapping
-(57, 2117, '@RequestMapping', '@RequestMapping', 0, 1),(58, 2117, '@GetMapping', '@GetMapping', 1, 2),(59, 2117, '@ResponseBody', '@ResponseBody', 0, 3),(60, 2117, '@PathVariable', '@PathVariable', 0, 4),
+(57, 2117, '@RequestMapping', 0),(58, 2117, '@GetMapping', 1),(59, 2117, '@ResponseBody', 0),(60, 2117, '@PathVariable', 0),
 -- Q2118 DROP TABLE
-(61, 2118, 'DELETE TABLE', 'DELETE TABLE', 0, 1),(62, 2118, 'REMOVE TABLE', 'REMOVE TABLE', 0, 2),(63, 2118, 'DROP TABLE', 'DROP TABLE', 1, 3),(64, 2118, 'TRUNCATE', 'TRUNCATE', 0, 4),
+(61, 2118, 'DELETE TABLE', 0),(62, 2118, 'REMOVE TABLE', 0),(63, 2118, 'DROP TABLE', 1),(64, 2118, 'TRUNCATE', 0),
 -- Q2119 DISTINCT
-(65, 2119, 'UNIQUE', 'UNIQUE', 0, 1),(66, 2119, 'DISTINCT', 'DISTINCT', 1, 2),(67, 2119, 'FILTER', 'FILTER', 0, 3),(68, 2119, 'GROUP', 'GROUP', 0, 4),
+(65, 2119, 'UNIQUE', 0),(66, 2119, 'DISTINCT', 1),(67, 2119, 'FILTER', 0),(68, 2119, 'GROUP', 0),
 -- Q2120 HAVING
-(69, 2120, 'WHERE', 'WHERE', 0, 1),(70, 2120, 'FILTER BY', 'FILTER BY', 0, 2),(71, 2120, 'HAVING', 'HAVING', 1, 3),(72, 2120, 'GROUP BY', 'GROUP BY', 0, 4);
+(69, 2120, 'WHERE', 0),(70, 2120, 'FILTER BY', 0),(71, 2120, 'HAVING', 1),(72, 2120, 'GROUP BY', 0);
 
 -- ============================================================
 -- 3. QCM_CLASSES

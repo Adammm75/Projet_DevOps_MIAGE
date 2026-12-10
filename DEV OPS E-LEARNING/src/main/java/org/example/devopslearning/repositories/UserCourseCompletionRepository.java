@@ -27,7 +27,7 @@ public interface UserCourseCompletionRepository extends JpaRepository<UserCourse
             "WHERE c.course.id = :courseId AND c.completed = true")
     long countCompletedByCourse(@Param("courseId") Long courseId);
 
-    /** ✅ AJOUTÉ : Nombre total de déclarations "cours terminé" sur toute la plateforme */
+    /** Nombre total de déclarations "cours terminé" sur toute la plateforme */
     @Query("SELECT COUNT(c) FROM UserCourseCompletion c WHERE c.completed = true")
     long countAllCompleted();
 }

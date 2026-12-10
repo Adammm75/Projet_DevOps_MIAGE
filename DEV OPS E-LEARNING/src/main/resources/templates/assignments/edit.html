@@ -27,15 +27,7 @@
 </div>
 
 <!-- Messages -->
-<div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
-<div th:if="${success}" class="alert alert-success alert-dismissible fade show">
-    <i class="bi bi-check-circle me-2"></i><span th:text="${success}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
 <!-- Formulaire -->
 <div class="row">
@@ -85,7 +77,7 @@
 
                     <hr class="my-4">
 
-                    <!-- ⭐ CLASSES AFFECTÉES -->
+                    <!-- CLASSES AFFECTÉES -->
                     <div class="mb-4">
                         <label class="form-label">
                             <strong><i class="bi bi-people me-2"></i>Classes affectées</strong>
@@ -117,7 +109,7 @@
                         </div>
                     </div>
 
-                    <!-- ⭐ AJOUTER DES CLASSES -->
+                    <!-- AJOUTER DES CLASSES -->
                     <div th:if="${classesDisponibles != null && !#lists.isEmpty(classesDisponibles)}" class="mb-4">
                         <label class="form-label">
                             <strong>Ajouter des classes</strong>

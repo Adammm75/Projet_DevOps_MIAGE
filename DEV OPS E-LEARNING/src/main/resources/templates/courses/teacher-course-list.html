@@ -122,15 +122,6 @@
     </div>
 </div>
 
-<style>
-    .hover-shadow {
-        transition: all 0.3s ease;
-    }
-    .hover-shadow:hover {
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
-        transform: translateY(-2px);
-    }
-</style>
 
 <!-- Script recherche dynamique -->
 <script>
@@ -145,7 +136,7 @@ document.getElementById('searchForm').addEventListener('submit', function(e) {
     if (!query) return;
 
     fetch(`/api/v1/resources/search?q=${encodeURIComponent(query)}`)
-        .then(res => res.json())
+        .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
         .then(data => {
             if (!data || data.length === 0) {
                 resultsContainer.innerHTML = `
@@ -167,9 +158,10 @@ document.getElementById('searchForm').addEventListener('submit', function(e) {
                 courseCard.innerHTML = `
                     <div class="card h-100 hover-shadow">
                         <div class="card-body">
-                            <h5 class="card-title mb-3">${course.title}</h5>
+                            <span class="badge bg-secondary mb-2">${escapeHtml(course.code)}</span>
+                            <h5 class="card-title mb-3">${escapeHtml(course.title)}</h5>
                             <div class="d-grid gap-2">
-                                <a href="/teacher/courses/${course.link.split('/').pop()}" class="btn btn-primary">
+                                <a href="/teacher/courses/${encodeURIComponent(course.id)}" class="btn btn-primary">
                                     <i class="bi bi-box-arrow-in-right me-2"></i>Gérer le cours
                                 </a>
                             </div>

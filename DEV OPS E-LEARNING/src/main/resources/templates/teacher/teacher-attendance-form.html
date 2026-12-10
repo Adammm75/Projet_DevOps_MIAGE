@@ -35,14 +35,6 @@
 </div>
 
 <!-- Flash messages -->
-<div th:if="${success}" class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4">
-    <i class="bi bi-check-circle-fill me-2"></i><span th:text="${success}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
-<div th:if="${error}" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mb-4">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
 
 <!-- Rapport précédent + bouton envoi -->
 <div th:if="${report != null}" class="card border-0 shadow-sm mb-4"
@@ -85,7 +77,7 @@
             </div>
             <div class="col-auto" th:if="${report.sentToAdmin}">
                 <span class="btn btn-success fw-semibold px-4 py-2 disabled">
-                    <i class="bi bi-check2-all me-2"></i>Envoyé ✓
+                    <i class="bi bi-check2-all me-2"></i>Envoyé
                 </span>
             </div>
         </div>
@@ -119,7 +111,7 @@
                  class="card-body text-center py-5 text-muted">
                 <i class="bi bi-people fs-1 d-block mb-3 opacity-25"></i>
                 <p class="fw-semibold mb-1">Aucun étudiant inscrit à ce cours</p>
-                <p class="small">Inscrivez des classes via <a th:href="@{/admin/courses/{id}/enrollment(id=${session.course != null ? session.course.id : 0})}">la gestion d'inscriptions</a>.</p>
+                <p class="small">L'inscription des classes à un cours est gérée par l'administration.</p>
             </div>
 
             <!-- Formulaire appel -->
@@ -371,13 +363,13 @@
             alertBadge.style.display = '';
             if (rate < 50) {
                 alertBadge.className = 'badge bg-danger';
-                alertBadge.textContent = '🔴 CRITIQUE';
+                alertBadge.textContent = 'Critique';
             } else if (rate < 75) {
                 alertBadge.className = 'badge bg-warning text-dark';
-                alertBadge.textContent = '🟡 À SURVEILLER';
+                alertBadge.textContent = 'À surveiller';
             } else {
                 alertBadge.className = 'badge bg-success';
-                alertBadge.textContent = '🟢 NORMAL';
+                alertBadge.textContent = 'Normal';
             }
         } else {
             alertBadge.style.display = 'none';

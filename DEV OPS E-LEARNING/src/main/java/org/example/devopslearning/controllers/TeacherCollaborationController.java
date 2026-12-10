@@ -10,9 +10,11 @@ import org.example.devopslearning.services.UserService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import org.example.devopslearning.entities.StudySession;
 import org.example.devopslearning.repositories.StudySessionExternalIntegrationRepository;
@@ -46,8 +48,9 @@ public class TeacherCollaborationController {
         model.addAttribute("courses", courses);
         model.addAttribute("suggestions", studyMatchSuggestionRepository
                 .findTop20ByCourse_CreatedBy_IdOrderByCreatedAtDesc(currentUser.getId()));
+        // Sessions organisées par les étudiants dans les cours de cet enseignant
         List<StudySession> sessions = studySessionRepository
-                .findByStudentAIdOrStudentBIdOrderByScheduledForDesc(currentUser.getId(), currentUser.getId());
+                .findByCourse_CreatedBy_IdOrderByScheduledForDesc(currentUser.getId());
 
         Map<Long, String> calendarLinks = new HashMap<>();
 
@@ -72,10 +75,10 @@ public class TeacherCollaborationController {
         User currentUser = currentUser(authentication);
 
         Cours course = coursRepository.findById(courseId)
-                .orElseThrow(() -> new IllegalArgumentException("Cours introuvable."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cours introuvable."));
 
         if (course.getCreatedBy() == null || !course.getCreatedBy().getId().equals(currentUser.getId())) {
-            throw new IllegalArgumentException("Tu ne peux consulter que tes propres cours.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Vous ne pouvez consulter que vos propres cours.");
         }
 
         model.addAttribute("course", course);
